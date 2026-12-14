@@ -1,163 +1,124 @@
 # JejakLulusan
 
-Sistem informasi tracer study berbasis web untuk Tugas Besar Pemrograman Internet (PILKOM, UPI).
-Dibangun dengan Laravel 10, MySQL, dan Blade. Struktur dan desain antarmukanya mengikuti proyek referensi
-"Sistem Monitoring Bimbingan Skripsi" (sidebar per peran, design system yang sama), dengan domain yang sesuai proposal.
+## Tentang Project
 
-## Peran dan halaman
+JejakLulusan adalah sistem tracer study berbasis web untuk mengumpulkan dan memantau kabar alumni program studi, mulai dari pekerjaan pertama sampai penilaian mereka terhadap kurikulum. Sistem dibangun dengan Laravel 10, MySQL, dan Blade.
 
-| Peran | Halaman |
+## Latar Belakang
+
+Saat ini pendataan alumni dan pengumpulan masukan kurikulum umumnya masih dilakukan secara manual, sehingga data tersebar, sulit direkap, dan banyak alumni yang tidak terjangkau.
+
+Sistem ini membantu dengan memusatkan data alumni dan jawaban kuesioner di satu tempat, mengingatkan alumni yang belum mengisi survei, serta menyajikan rekap dan laporan yang bisa dipakai prodi untuk evaluasi kurikulum.
+
+## Identitas Pembuat
+
+- Nama: Muhammad Hasyim Hibban
+- NIM: 2505617
+- Jurusan: Pendidikan Ilmu Komputer
+- Kelas: Pilkom-3C
+
+## Fitur
+
+| Peran | Fitur |
 |---|---|
-| Guest | Beranda (statistik ringkas lulusan), daftar lowongan, login, **daftar (sign up alumni)** |
-| Admin (staf prodi) | **Login khusus lewat alamat rahasia** (lihat bagian Akses admin). Ringkasan, kelola 8 jenis data, impor alumni dari Excel, kirim pengingat |
-| Alumni | Beranda + progres, kuesioner, riwayat pekerjaan, edit profil |
-| Kaprodi | Overview (grafik dan rekap), laporan alumni + unduh Excel/CSV |
+| Guest | Beranda dengan statistik ringkas lulusan, daftar lowongan kerja, login, dan daftar akun alumni |
+| Alumni | Beranda dan progres pengisian, kuesioner (jawaban bisa diubah selama periode berjalan), riwayat pekerjaan, edit profil |
+| Admin (staf prodi) | Kelola 8 jenis data (akun, alumni, periode, pertanyaan, jawaban, pekerjaan, lowongan, riwayat pengingat), impor alumni dari Excel/CSV, kirim pengingat |
+| Kaprodi | Overview berisi grafik dan rekap, laporan alumni yang bisa difilter dan diunduh sebagai Excel atau CSV |
 
-Fungsi CRUD: admin mengelola 8 jenis data x 4 operasi = 32 fungsi (akun, alumni, periode, pertanyaan, jawaban,
-pekerjaan, lowongan, riwayat pengingat) lewat satu mesin generik (`DataController` + `App\Support\MasterEntities`).
-Alumni punya CRUD pekerjaan milik sendiri (4 fungsi lagi).
+Fitur pendukung:
 
-## Cara menjalankan (XAMPP / Windows)
+- **Pengingat otomatis** setiap Senin 08.00 untuk alumni yang belum mengisi survei periode aktif. Pesan tampil di notifikasi alumni, dan bisa dikirim lewat WhatsApp (Fonnte) bila `FONNTE_TOKEN` diisi.
+- **Login admin khusus** lewat alamat rahasia (`ADMIN_LOGIN_PATH` di `.env`), tidak lewat `/login`.
+- **Pembatas percobaan login** untuk mencegah tebakan password.
 
-Syarat: PHP 8.1+ (ekstensi gd, zip, mbstring, xml, pdo_mysql aktif), Composer, MySQL.
+## How to run
 
-1. Ekstrak proyek, buka terminal di folder proyek.
-2. `composer install`
-3. Salin `.env.example` menjadi `.env`, lalu `php artisan key:generate`. Cek `DB_*` di `.env`.
-4. Buat database kosong `jejaklulusan` di phpMyAdmin, lalu pilih salah satu:
-   - `php artisan migrate --seed`, atau
-   - impor `database/sql/jejaklulusan.sql` lewat phpMyAdmin (sudah berisi data contoh).
-5. `php artisan storage:link` (agar foto profil tampil).
-6. `php artisan serve`, buka http://localhost:8000
+Syarat: PHP 8.1+ (ekstensi `gd`, `zip`, `mbstring`, `xml`, `pdo_mysql` aktif), Composer, Node.js, dan MySQL.
 
-Aset (CSS/JS) sudah dibangun di `public/build`. Kalau ingin mengubah tampilan: `npm install`, lalu `npm run dev` atau `npm run build`.
+Buat dulu database kosong bernama `jejaklulusan` di phpMyAdmin, lalu di terminal:
 
-## Sign up alumni
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --seed
+php artisan storage:link
+npm install
+npm run build
+php artisan serve
+```
 
-- Alumni mendaftar sendiri di `/daftar` (NIM, nama, tahun lulus, email, password min. 8 karakter). Peran akun **selalu alumni**.
-- Jika NIM sudah didata admin (input manual atau impor Excel), akun otomatis **dihubungkan** ke data tersebut. Tahun lulus harus cocok
-  dengan data prodi sebagai verifikasi sederhana, dan data induk dari prodi tidak ditimpa.
-- Jika NIM belum ada, data alumni dibuat baru. Untuk membatasi pendaftaran hanya bagi NIM yang sudah didata admin,
-  set `SIGNUP_ONLY_REGISTERED=true` di `.env`.
-- Kaprodi dan admin tidak bisa mendaftar sendiri. Akunnya dibuat admin (menu Akun) atau lewat perintah artisan.
+Buka http://localhost:8000.
 
-## Akses admin (login khusus)
+Catatan:
 
-Admin **tidak bisa** masuk lewat `/login` dan tidak ada tombol admin di halaman publik.
-
-| Cara | Keterangan |
-|---|---|
-| Alamat rahasia | Halaman login admin hanya di `http://localhost:8000/<ADMIN_LOGIN_PATH>` (bawaan `portal-staf`). Ubah `ADMIN_LOGIN_PATH` di `.env` dengan teks yang sulit ditebak. Alamat lain seperti `/admin/login` menghasilkan 404. |
-| Kunci akses (opsional) | Isi `ADMIN_ACCESS_KEY` di `.env`; form admin lalu meminta kunci ini selain username dan password. |
-| Pembatas percobaan | Maksimal 5 percobaan login admin per menit per IP (login biasa 8, daftar 6). |
-| Buat / reset admin | `php artisan jejak:buat-admin ADM002 --nama="Nama Staf"` (password ditanya tanpa tampil di layar). Memakai username admin yang sudah ada = reset password. |
-
-Setelah mengganti `ADMIN_LOGIN_PATH`, jalankan `php artisan route:clear` bila rute pernah di-cache.
+- Sesuaikan setelan `DB_*` di file `.env` sebelum menjalankan `migrate`.
+- `npm install` dan `npm run build` diperlukan karena hasil build CSS/JS (`public/build`) tidak ikut di repositori.
+- Untuk menjalankan pengingat terjadwal secara lokal: `php artisan schedule:work`.
 
 ## Akun demo
 
-| Peran | Cara masuk | NIM / NIP | Password |
+Data contoh dibuat oleh `php artisan migrate --seed`.
+
+| Peran | Cara masuk | Username | Password |
 |---|---|---|---|
-| Admin | `/portal-staf` (alamat rahasia) | ADM001 | admin123 |
-| Kaprodi | `/login` | KPR001 | kaprodi123 |
-| Alumni | `/login` | 2010101 sampai 2010118 | sama dengan NIM |
+| Admin | `/portal-staf` (alamat rahasia) | `ADM001` | sesuai `ADMIN_PASSWORD` di `.env` |
+| Kaprodi | `/login` | `KPR001` | `kaprodi123` |
+| Alumni | `/login` | `2010101` sampai `2010118` | sama dengan NIM |
 
-Tombol "Masuk cepat" di `/login` (alumni dan kaprodi saja, tanpa admin) hanya muncul selama `DEMO_LOGIN=true` di `.env`.
-Sebelum dipakai sungguhan: matikan `DEMO_LOGIN`, ganti `ADMIN_LOGIN_PATH`, buat admin baru dengan `jejak:buat-admin`,
-lalu hapus atau ganti password akun demo (ADM001, KPR001, dan alumni demo).
-Catatan: `database/sql/jejaklulusan.sql` berisi akun admin ADM001/admin123, jadi ganti password-nya setelah impor.
+Akun demo hanya untuk percobaan. Sebelum dipakai sungguhan, ganti password semua akun, ganti `ADMIN_LOGIN_PATH`, dan set `DEMO_LOGIN=false` di `.env`.
 
-## Tampilan
+## Screenshots
 
-Tema gelap adalah bawaan, dengan palet mengikuti referensi dashboard "Fundcy": latar hampir hitam `#0A0A0D`, kartu `#101014`,
-garis `#25262E`, aksen biru `#3D6BFF`, hijau `#22C55E`, dan item menu aktif bergradasi biru-abu. Tombol bulan/matahari di pojok
-atas mengganti ke tema terang. Variabel warna ada di bagian `[data-theme="dark"]` pada `resources/css/app.css`.
-Setelah mengubah CSS/JS jalankan `npm run build` (atau `npm run dev`).
+### Landing Page
 
-## Fitur pendukung
+![Landing Page](docs/landing.png)
 
-- **Impor alumni dari Excel/CSV** (admin, halaman Data Alumni). Template bisa diunduh di halaman itu;
-  contoh file ada di `database/dummy/alumni_dummy.csv`. Tiap alumni baru otomatis dibuatkan akun (username dan password awal = NIM).
-- **Pengingat otomatis**: berjalan terjadwal setiap Senin 08.00 lewat `php artisan jejak:kirim-pengingat --jeda=7` (alumni yang sudah diingatkan dalam 7 hari terakhir dan periode yang sudah lewat tanggal selesai dilewati). Jalankan scheduler dengan `php artisan schedule:work` (lokal) atau cron `* * * * * php artisan schedule:run` (server). Admin juga bisa mengirim manual lewat menu Kirim Pengingat, ke alumni yang belum mengisi periode aktif. Pesan tampil di lonceng
-  notifikasi alumni dan dicatat di riwayat pengingat.
-- **API eksternal (opsional)**: isi `FONNTE_TOKEN` di `.env` agar pengingat dikirim lewat WhatsApp (layanan Fonnte).
-  Tanpa token, pengingat hanya dicatat dengan status "antre". Integrasi ini belum diuji ke server Fonnte sungguhan;
-  cek dokumentasi Fonnte terbaru sebelum demo.
-- **Laporan Kaprodi** bisa difilter (tahun lulus, status, pencarian) dan diunduh sebagai Excel atau CSV.
+### Login Page
 
-## Pengujian
+![Login Page](docs/login.png)
 
-`php artisan test` menjalankan 27 test fitur (login per peran, akses admin khusus, sign up, pembatas laju, pembatasan akses, CRUD,
-validasi, impor, pengingat, kuesioner, kepemilikan data pekerjaan, laporan). Test memakai database `jejaklulusan_test`
-(buat dulu database kosongnya; isinya di-reset otomatis).
+### Daftar Alumni Page
 
-## ERD
+![Daftar Alumni Page](docs/daftar.png)
 
-```mermaid
-erDiagram
-  users ||--o| alumni : "punya akun"
-  alumni ||--o{ pekerjaan_alumni : "memiliki"
-  alumni ||--o{ jawaban_survei : "mengisi"
-  alumni ||--o{ pengingat_survei : "menerima"
-  periode_survei ||--o{ pertanyaan_survei : "berisi"
-  periode_survei ||--o{ pengingat_survei : "untuk"
-  pertanyaan_survei ||--o{ jawaban_survei : "dijawab"
-  users { bigint id PK
-    string nomor_induk UK
-    string nama_lengkap
-    string email UK
-    string password
-    enum role "admin|alumni|kaprodi"
-    bool is_active }
-  alumni { bigint id PK
-    bigint user_id FK
-    string nim UK
-    string nama_alumni
-    int tahun_lulus
-    string email
-    string no_whatsapp
-    enum status_saat_ini }
-  periode_survei { bigint id PK
-    string nama_periode
-    date tanggal_mulai
-    date tanggal_selesai
-    bool is_aktif }
-  pertanyaan_survei { bigint id PK
-    bigint periode_id FK
-    string teks_pertanyaan
-    enum jenis_jawaban "teks|skala|pilihan"
-    string opsi
-    int urutan }
-  jawaban_survei { bigint id PK
-    bigint alumni_id FK
-    bigint pertanyaan_id FK
-    text isi_jawaban }
-  pekerjaan_alumni { bigint id PK
-    bigint alumni_id FK
-    string perusahaan
-    string jabatan
-    date tanggal_mulai
-    int waktu_tunggu_bulan
-    enum kesesuaian }
-  lowongan_kerja { bigint id PK
-    string judul
-    string perusahaan
-    date batas_pendaftaran
-    string tautan }
-  pengingat_survei { bigint id PK
-    bigint periode_id FK
-    bigint alumni_id FK
-    text pesan
-    enum status "antre|terkirim|gagal" }
-```
+### Beranda Alumni Page
 
-Catatan: `jawaban_survei` punya batas unik (alumni_id, pertanyaan_id), jadi satu alumni hanya punya satu jawaban per pertanyaan.
-`lowongan_kerja` berdiri sendiri, dikelola admin dan dibaca semua peran.
+![Beranda Alumni Page](docs/alumni-beranda.png)
 
-## Struktur kode
+### Kuesioner Page
 
-- `app/Http/Controllers`: Auth, Home (guest), Profile, Admin, Data (CRUD generik), Alumni, Kaprodi
-- `app/Support`: `MasterEntities` (definisi 8 jenis data), `Statistik` (rekap)
-- `app/Services/FonnteService.php`: integrasi WhatsApp; `app/Imports`, `app/Exports`: Excel
-- `resources/views`: `layouts` (app dan guest), `admin`, `alumni`, `kaprodi`, `auth`, `profile`, `lowongan`
-- `database/migrations`, `database/seeders`, `database/sql`, `database/dummy`
+![Kuesioner Page](docs/alumni-kuesioner.png)
+
+### Riwayat Pekerjaan Page
+
+![Riwayat Pekerjaan Page](docs/alumni-pekerjaan.png)
+
+### Profil Page
+
+![Profil Page](docs/profil.png)
+
+### Dashboard Admin Page
+
+![Dashboard Admin Page](docs/admin-dashboard.png)
+
+### Kelola Data Page
+
+![Kelola Data Page](docs/admin-data.png)
+
+### Kirim Pengingat Page
+
+![Kirim Pengingat Page](docs/admin-pengingat.png)
+
+### Overview Kaprodi Page
+
+![Overview Kaprodi Page](docs/kaprodi-overview.png)
+
+### Laporan Alumni Page
+
+![Laporan Alumni Page](docs/kaprodi-laporan.png)
+
+### Lowongan Kerja Page
+
+![Lowongan Kerja Page](docs/lowongan.png)
