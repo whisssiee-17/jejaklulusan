@@ -30,7 +30,7 @@
         <div class="v-card-body" style="display:flex;flex-direction:column;gap:18px;">
             <div>
                 <h1 class="v-h2">Masuk ke akun Anda</h1>
-                <p class="v-sub" style="margin-top:6px;">Alumni masuk dengan NIM. Kaprodi memakai NIP yang diberikan staf prodi.</p>
+                <p class="v-sub" style="margin-top:6px;">Alumni masuk dengan NIM. Dosen memakai NIP yang diberikan staf prodi.</p>
             </div>
 
             @if (session('login_error') || $errors->any())
@@ -44,6 +44,17 @@
 
             @if (session('success'))
                 <div class="v-subbox" style="background:var(--status-acc-bg);border-color:var(--v-sage);font-size:12px;color:var(--status-acc-text);font-weight:500;">✓ {{ session('success') }}</div>
+            @endif
+
+            @if (isset($sesiAktif) && $sesiAktif->isNotEmpty())
+                <div class="v-subbox" style="padding:10px 12px;display:flex;flex-direction:column;gap:8px;">
+                    <div style="font-size:12px;color:var(--v-text-sec);">Portal aktif di browser ini (bisa langsung dibuka atau masuk akun lain):</div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        @foreach ($sesiAktif as $s)
+                            <a href="{{ $s->url }}" class="v-btn v-btn-secondary v-btn-sm">{{ $s->label }}: {{ $s->nama }}</a>
+                        @endforeach
+                    </div>
+                </div>
             @endif
 
             <div class="v-field">
@@ -70,11 +81,8 @@
 
             @if ($demoLogin)
                 <div>
-                    <div style="font-size:11px;font-weight:600;letter-spacing:0.5px;color:var(--v-text-sec);margin-bottom:8px;text-align:center;">MASUK CEPAT (MODE DEMO)</div>
-                    <div class="v-grid-2" style="gap:8px;">
-                        <a href="{{ route('login.demo', 'alumni') }}" class="v-btn v-btn-ghost v-btn-sm">Alumni</a>
-                        <a href="{{ route('login.demo', 'kaprodi') }}" class="v-btn v-btn-ghost v-btn-sm">Kaprodi</a>
-                    </div>
+                    <div style="font-size:11px;font-weight:600;letter-spacing:0.5px;color:var(--v-text-sec);margin-bottom:8px;text-align:center;">AKSES PENGUNJUNG</div>
+                    <a href="{{ route('login.demo', 'tamu') }}" class="v-btn v-btn-ghost v-btn-sm" style="width:100%;">Mode Tamu</a>
                 </div>
             @endif
         </div>

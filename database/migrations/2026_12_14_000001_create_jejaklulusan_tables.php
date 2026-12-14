@@ -15,7 +15,8 @@ return new class extends Migration
             $t->string('email', 150)->nullable()->unique();
             $t->string('no_whatsapp', 25)->nullable();
             $t->string('password');
-            $t->enum('role', ['admin', 'alumni', 'kaprodi']);
+            $t->enum('role', ['admin', 'alumni', 'dosen']);
+            $t->enum('jenis_dosen', ['biasa', 'kaprodi'])->nullable();
             $t->string('foto_profil')->nullable();
             $t->boolean('is_active')->default(true);
             $t->rememberToken();
@@ -30,7 +31,7 @@ return new class extends Migration
             $t->unsignedSmallInteger('tahun_lulus');
             $t->string('email', 150)->nullable();
             $t->string('no_whatsapp', 25)->nullable();
-            $t->enum('status_saat_ini', ['bekerja', 'wirausaha', 'studi_lanjut', 'mencari_kerja'])->default('mencari_kerja');
+            $t->enum('status_saat_ini', ['bekerja', 'wirausaha','mencari_kerja'])->default('mencari_kerja');
             $t->timestamps();
         });
 

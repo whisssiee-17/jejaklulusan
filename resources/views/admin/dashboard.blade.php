@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Ringkasan Admin - JejakLulusan')
-@section('breadcrumb', 'Admin (Staf Prodi) / Ringkasan')
+@section('title', 'Ringkasan Staff Prodi - JejakLulusan')
+@section('breadcrumb', 'Staff Prodi / Ringkasan')
 
 @section('content')
 <div class="v-page-header">

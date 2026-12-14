@@ -29,5 +29,7 @@
         <env name="SESSION_DRIVER" value="array"/>
         <env name="FONNTE_TOKEN" value=""/>
         <env name="TELESCOPE_ENABLED" value="false"/>
+        <env name="ADMIN_USERNAME" value="ADM001"/>
+        <env name="ADMIN_PASSWORD" value="admin123"/>
     </php>
 </phpunit>

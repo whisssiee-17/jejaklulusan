@@ -40,6 +40,22 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+        'admin' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
+        'kaprodi' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
+        'dosen' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
+        'alumni' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
     ],
 
     /*

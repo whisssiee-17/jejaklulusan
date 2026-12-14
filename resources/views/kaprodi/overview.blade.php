@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Overview Lulusan - JejakLulusan')
-@section('breadcrumb', 'Kaprodi / Overview Lulusan (baca saja)')
+@section('breadcrumb', 'Kaprodi / Overview Lulusan pendidikan ilmu komputer')
 
 @section('content')
 <div class="v-page-header">

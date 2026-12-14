@@ -18,7 +18,7 @@ class MasterEntities
 
         return [
             'akun' => [
-                'label' => 'Akun Pengguna', 'model' => User::class, 'cari' => ['nomor_induk', 'nama_lengkap', 'email'],
+                'label' => 'Akun Alumni', 'model' => User::class, 'cari' => ['nomor_induk', 'nama_lengkap', 'email'],
                 'tampil' => ['nomor_induk', 'nama_lengkap', 'role', 'is_active'],
                 'kolom' => [
                     'nomor_induk' => ['label' => 'NIM / NIP', 'type' => 'text', 'unique' => true],
@@ -26,7 +26,8 @@ class MasterEntities
                     'email' => ['label' => 'Email', 'type' => 'email', 'required' => false, 'unique' => true],
                     'no_whatsapp' => ['label' => 'WhatsApp', 'type' => 'text', 'required' => false],
                     'password' => ['label' => 'Password', 'type' => 'password'],
-                    'role' => ['label' => 'Peran', 'type' => 'select', 'options' => ['admin' => 'Admin', 'alumni' => 'Alumni', 'kaprodi' => 'Kaprodi']],
+                    'role' => ['label' => 'Peran', 'type' => 'select', 'options' => ['admin' => 'Admin', 'alumni' => 'Alumni', 'dosen' => 'Dosen']],
+                    'jenis_dosen' => ['label' => 'Jenis dosen', 'type' => 'select', 'required' => false, 'options' => ['biasa' => 'Dosen Biasa', 'kaprodi' => 'Kaprodi']],
                     'is_active' => ['label' => 'Akun aktif', 'type' => 'bool'],
                 ],
             ],
@@ -105,7 +106,7 @@ class MasterEntities
                     'periode_id' => ['label' => 'Periode', 'type' => 'ref', 'options' => $refPeriode],
                     'alumni_id' => ['label' => 'Penerima', 'type' => 'ref', 'options' => $refAlumni],
                     'pesan' => ['label' => 'Isi pesan', 'type' => 'textarea'],
-                    'status' => ['label' => 'Status', 'type' => 'select', 'options' => ['antre' => 'Antre', 'terkirim' => 'Terkirim', 'gagal' => 'Gagal']],
+                    'status' => ['label' => 'Status', 'type' => 'select', 'auto' => true, 'options' => ['antre' => 'Antre', 'terkirim' => 'Terkirim', 'gagal' => 'Gagal']],
                 ],
             ],
         ];

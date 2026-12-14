@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -14,9 +15,15 @@ class Alumni extends Model
     public const STATUS = [
         'bekerja' => 'Bekerja',
         'wirausaha' => 'Wirausaha',
-        'studi_lanjut' => 'Studi lanjut',
         'mencari_kerja' => 'Mencari kerja',
     ];
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope('tanpa_tamu', function (Builder $query) {
+            $query->where('alumni.nim', '!=', User::TAMU_NOMOR_INDUK);
+        });
+    }
 
     public function user(): BelongsTo { return $this->belongsTo(User::class, 'user_id'); }
     public function pekerjaan(): HasMany { return $this->hasMany(PekerjaanAlumni::class, 'alumni_id'); }

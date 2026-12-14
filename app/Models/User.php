@@ -12,9 +12,11 @@ class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable;
 
+    public const TAMU_NOMOR_INDUK = '200001';
+
     protected $table = 'users';
 
-    protected $fillable = ['nomor_induk', 'nama_lengkap', 'email', 'no_whatsapp', 'password', 'role', 'foto_profil', 'is_active'];
+    protected $fillable = ['nomor_induk', 'nama_lengkap', 'email', 'no_whatsapp', 'password', 'role', 'jenis_dosen', 'foto_profil', 'is_active'];
 
     protected $hidden = ['password', 'remember_token'];
 
@@ -22,7 +24,7 @@ class User extends Authenticatable
 
     public function alumni(): HasOne
     {
-        return $this->hasOne(Alumni::class, 'user_id');
+        return $this->hasOne(Alumni::class, 'user_id')->withoutGlobalScope('tanpa_tamu');;
     }
 
     public function initials(): string
@@ -35,5 +37,20 @@ class User extends Authenticatable
             if (strlen($huruf) >= 2) break;
         }
         return $huruf !== '' ? $huruf : strtoupper(substr((string) $this->nama_lengkap, 0, 2));
+    }
+
+    public function isKaprodi(): bool
+    {
+        return $this->role === 'dosen' && $this->jenis_dosen === 'kaprodi';
+    }
+
+    public function isDosenBiasa(): bool
+    {
+        return $this->role === 'dosen' && $this->jenis_dosen !== 'kaprodi';
+    }
+
+    public function isTamu(): bool
+    {
+        return $this->nomor_induk === self::TAMU_NOMOR_INDUK;
     }
 }

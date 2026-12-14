@@ -364,6 +364,51 @@ button, input, select, textarea { font-family: inherit; font-size: inherit; colo
     color: var(--v-text);
 }
 
+.v-account-menu-wrap { position: relative; }
+.v-user-pill {
+    cursor: pointer;
+    font: inherit;
+}
+.v-user-pill:focus-visible,
+.v-account-dropdown a:focus-visible,
+.v-account-dropdown button:focus-visible {
+    outline: 2px solid var(--v-accent, #7CA6FF);
+    outline-offset: 2px;
+}
+.v-account-chevron { opacity: .7; transition: transform .15s ease; }
+.v-account-menu-wrap.open .v-account-chevron { transform: rotate(180deg); }
+.v-account-dropdown {
+    position: absolute;
+    top: 46px;
+    right: 0;
+    width: min(260px, calc(100vw - 32px));
+    padding: 8px;
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+    background: var(--v-surface);
+    border: 1px solid var(--v-border);
+    border-radius: 12px;
+    box-shadow: var(--shadow-lg);
+    z-index: 70;
+}
+.v-account-menu-wrap.open .v-account-dropdown { display: flex; }
+.v-account-summary { padding: 9px 10px 11px; border-bottom: 1px solid var(--v-border); margin-bottom: 3px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.v-account-summary strong { color: var(--v-text); font-size: 13px; overflow-wrap: anywhere; }
+.v-account-summary span { color: var(--v-text-sec); font-size: 11px; }
+.v-account-dropdown a,
+.v-account-dropdown form button {
+    width: 100%; min-height: 38px; padding: 0 10px; border: 0; border-radius: 8px;
+    display: flex; align-items: center; gap: 10px; background: transparent;
+    color: var(--v-text); text-decoration: none; text-align: left; font: inherit; font-size: 13px; cursor: pointer;
+}
+.v-account-dropdown a:hover,
+.v-account-dropdown form button:hover { background: var(--v-hover); }
+.v-account-dropdown a svg { width: 14px; height: 14px; }
+.v-account-dropdown form { margin: 0; }
+.v-account-dropdown form button { color: var(--status-crit-text); }
+.v-account-logout-icon { width: 14px; text-align: center; font-size: 16px; }
+
 .v-avatar {
     border-radius: 9999px;
     font-family: 'Plus Jakarta Sans', sans-serif;

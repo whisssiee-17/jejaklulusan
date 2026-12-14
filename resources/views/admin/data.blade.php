@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', $e['label'] . ' - JejakLulusan')
-@section('breadcrumb', 'Admin (Staf Prodi) / Data Master / ' . $e['label'])
+@section('breadcrumb', 'Staff Prodi / Data Master / ' . $e['label'])
 
 @php
     // Menampilkan isi sel tabel sesuai tipe kolom
@@ -65,7 +65,7 @@
                 @php
                     $nilai = [];
                     foreach ($e['kolom'] as $k => $c) {
-                        if ($c['type'] === 'password') continue;
+                        if ($c['type'] === 'password' || !empty($c['auto'])) continue;
                         $v = $row->{$k};
                         $nilai[$k] = $v instanceof \Carbon\Carbon ? $v->format('Y-m-d') : (is_bool($v) ? (int) $v : $v);
                     }
@@ -101,6 +101,7 @@
         <div class="v-card-strip"><span data-dialog-title>Tambah {{ strtolower($e['label']) }}</span></div>
         <div class="v-dialog-body">
             @foreach ($e['kolom'] as $k => $c)
+                @continue(!empty($c['auto']))
                 @php $wajib = $c['required'] ?? true; @endphp
                 @if ($c['type'] === 'bool')
                     <label class="v-check-row">
@@ -126,6 +127,11 @@
                     </div>
                 @endif
             @endforeach
+            @if ($slug === 'pengingat')
+                <div class="v-subbox" style="font-size:12px;color:var(--v-text-sec);padding:10px 12px;">
+                    Status pengingat ditentukan otomatis saat disimpan (mengikuti status pengiriman WhatsApp / mode antre).
+                </div>
+            @endif
         </div>
         <div class="v-dialog-foot">
             <button type="button" class="v-btn v-btn-ghost v-btn-sm" data-dialog-close>Batal</button>

@@ -25,7 +25,7 @@ CREATE TABLE `alumni` (
   `tahun_lulus` smallint(5) unsigned NOT NULL,
   `email` varchar(150) DEFAULT NULL,
   `no_whatsapp` varchar(25) DEFAULT NULL,
-  `status_saat_ini` enum('bekerja','wirausaha','studi_lanjut','mencari_kerja') NOT NULL DEFAULT 'mencari_kerja',
+  `status_saat_ini` enum('bekerja','wirausaha','mencari_kerja') NOT NULL DEFAULT 'mencari_kerja',
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
@@ -43,7 +43,7 @@ INSERT INTO `alumni` VALUES
 (3,5,'2010103','Dimas Anggara',2024,'dimas@example.com','081200000003','mencari_kerja','2026-12-13 22:43:22','2026-12-13 22:43:22'),
 (4,6,'2010104','Putri Maharani',2022,'putri@example.com','081200000004','bekerja','2026-12-13 22:43:22','2026-12-13 22:43:22'),
 (5,7,'2010105','Fajar Nugraha',2022,'fajar@example.com','081200000005','wirausaha','2026-12-13 22:43:23','2026-12-13 22:43:23'),
-(6,8,'2010106','Anisa Rahma',2024,'anisa@example.com','081200000006','studi_lanjut','2026-12-13 22:43:23','2026-12-13 22:43:23'),
+(6,8,'2010106','Anisa Rahma',2024,'anisa@example.com','081200000006','mencari_kerja','2026-12-13 22:43:23','2026-12-13 22:43:23'),
 (7,9,'2010107','Bayu Setiawan',2024,'bayu@example.com','081200000007','bekerja','2026-12-13 22:43:23','2026-12-13 22:43:23'),
 (8,10,'2010108','Dewi Lestari',2025,'dewi@example.com','081200000008','mencari_kerja','2026-12-13 22:43:24','2026-12-13 22:43:24'),
 (9,11,'2010109','Ilham Maulana',2025,'ilham@example.com','081200000009','bekerja','2026-12-13 22:43:24','2026-12-13 22:43:24'),
@@ -54,7 +54,7 @@ INSERT INTO `alumni` VALUES
 (14,16,'2010114','Maya Kusuma',2021,'maya@example.com','081200000014','wirausaha','2026-12-13 22:43:25','2026-12-13 22:43:25'),
 (15,17,'2010115','Yoga Permana',2021,'yoga@example.com','081200000015','bekerja','2026-12-13 22:43:25','2026-12-13 22:43:25'),
 (16,18,'2010116','Intan Permata',2024,'intan@example.com','081200000016','bekerja','2026-12-13 22:43:26','2026-12-13 22:43:26'),
-(17,19,'2010117','Reza Firmansyah',2023,'reza@example.com','081200000017','studi_lanjut','2026-12-13 22:43:26','2026-12-13 22:43:26'),
+(17,19,'2010117','Reza Firmansyah',2023,'reza@example.com','081200000017','mencari_kerja','2026-12-13 22:43:26','2026-12-13 22:43:26'),
 (18,20,'2010118','Citra Ayu',2022,'citra@example.com','081200000018','bekerja','2026-12-13 22:43:26','2026-12-13 22:43:26');
 /*!40000 ALTER TABLE `alumni` ENABLE KEYS */;
 UNLOCK TABLES;
@@ -259,7 +259,8 @@ CREATE TABLE `users` (
   `email` varchar(150) DEFAULT NULL,
   `no_whatsapp` varchar(25) DEFAULT NULL,
   `password` varchar(255) NOT NULL,
-  `role` enum('admin','alumni','kaprodi') NOT NULL,
+  `role` enum('admin','alumni','dosen') NOT NULL,
+  `jenis_dosen` enum('biasa','kaprodi') DEFAULT NULL,
   `foto_profil` varchar(255) DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT 1,
   `remember_token` varchar(100) DEFAULT NULL,
@@ -268,32 +269,41 @@ CREATE TABLE `users` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `users_nomor_induk_unique` (`nomor_induk`),
   UNIQUE KEY `users_email_unique` (`email`)
-) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=30 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
 INSERT INTO `users` VALUES
-(1,'ADM001','Staf Program Studi','admin@example.com',NULL,'$2y$12$3RsBNmIhoHU.l5uwnzSceO.UfpoSgDJ6YgTZqqnyK/Uq7H0pGJIhK','admin',NULL,1,NULL,'2026-12-13 22:43:21','2026-12-13 22:43:21'),
-(2,'KPR001','Ketua Program Studi','kaprodi@example.com',NULL,'$2y$12$qKDHBPv.gEYXko3EoYidY.odlkqnf2dDE6hPpnW03dfYDLtAQTeTa','kaprodi',NULL,1,NULL,'2026-12-13 22:43:21','2026-12-13 22:43:21'),
-(3,'2010101','Rizky Pratama',NULL,NULL,'$2y$12$If1dKgrv.ccoX0rVyY/k6.X2.vP82s9304hGN3NGu8JK75z0PgSp.','alumni',NULL,1,NULL,'2026-12-13 22:43:22','2026-12-13 22:43:22'),
-(4,'2010102','Siti Nurhaliza',NULL,NULL,'$2y$12$T6I5BadhnsYQwyMCm2YWResQ/TiUssSwOS/Q6/iN3RPaZ3sHDbSJe','alumni',NULL,1,NULL,'2026-12-13 22:43:22','2026-12-13 22:43:22'),
-(5,'2010103','Dimas Anggara',NULL,NULL,'$2y$12$F7diTDMdVTbm84SnaKdPA.ww9oN0KcvdgLz9ZkskKOzB.tdv1yewO','alumni',NULL,1,NULL,'2026-12-13 22:43:22','2026-12-13 22:43:22'),
-(6,'2010104','Putri Maharani',NULL,NULL,'$2y$12$Dq0idda9XVX1gyuZXLYmk.zpI6EdX75sBXyezFh1aA5.gVRTFjce6','alumni',NULL,1,NULL,'2026-12-13 22:43:22','2026-12-13 22:43:22'),
-(7,'2010105','Fajar Nugraha',NULL,NULL,'$2y$12$XRHxXH0z9mM.XDHGhPAaXOyOXEaqVTBrnUiZiAptZiWmYGSp3o3KO','alumni',NULL,1,NULL,'2026-12-13 22:43:23','2026-12-13 22:43:23'),
-(8,'2010106','Anisa Rahma',NULL,NULL,'$2y$12$nb5Dc/jRhpkI70xKYdig5.tbowTmuAZtSs9lh4F1WYHYUzGl6OFye','alumni',NULL,1,NULL,'2026-12-13 22:43:23','2026-12-13 22:43:23'),
-(9,'2010107','Bayu Setiawan',NULL,NULL,'$2y$12$4W2MBtL6YSpn2isGnnjdCOBi140.I5iyBanJvi/UtARQUJNAM9YPy','alumni',NULL,1,NULL,'2026-12-13 22:43:23','2026-12-13 22:43:23'),
-(10,'2010108','Dewi Lestari',NULL,NULL,'$2y$12$jG7Iv2DL56KvlUeYH.Qo1.nHYIBRGjQofzHTqwieAefhUwwZmPAbm','alumni',NULL,1,NULL,'2026-12-13 22:43:24','2026-12-13 22:43:24'),
-(11,'2010109','Ilham Maulana',NULL,NULL,'$2y$12$Ps1/6fT0Wx.6J88TwoljFu4qvYshKGfL3MUli.nwx7.cGXaxfYFRq','alumni',NULL,1,NULL,'2026-12-13 22:43:24','2026-12-13 22:43:24'),
-(12,'2010110','Nabila Azzahra',NULL,NULL,'$2y$12$Q85QcJ4cjymyoYlvkW.r0enYN8qLwz431cTsavc8Pt2MRuNGEs9vW','alumni',NULL,1,NULL,'2026-12-13 22:43:24','2026-12-13 22:43:24'),
-(13,'2010111','Rama Wijaya',NULL,NULL,'$2y$12$UieB9NUxf9jrL/yfCMkYBubYSesxRJF61tOTKcinZTT5OA20f299a','alumni',NULL,1,NULL,'2026-12-13 22:43:24','2026-12-13 22:43:24'),
-(14,'2010112','Salsabila Putri',NULL,NULL,'$2y$12$eQwSS7e8OlGFbk34lSMmv.ufMUUcCZGKn3ebv/KOfLWWQ/mBx0IRO','alumni',NULL,1,NULL,'2026-12-13 22:43:25','2026-12-13 22:43:25'),
-(15,'2010113','Galih Prakoso',NULL,NULL,'$2y$12$f84LBp5zzpp4MYWAJrXiWOJixZrfZmjXZarygvR7aHukLlt/Ytgn.','alumni',NULL,1,NULL,'2026-12-13 22:43:25','2026-12-13 22:43:25'),
-(16,'2010114','Maya Kusuma',NULL,NULL,'$2y$12$R9Ot5ivKci1fMwtHZYrqQOrYpUlwhPYDYYym7QhkuVXwkFgrlLGFq','alumni',NULL,1,NULL,'2026-12-13 22:43:25','2026-12-13 22:43:25'),
-(17,'2010115','Yoga Permana',NULL,NULL,'$2y$12$ZVv6tbPIdDA5gXn53n1C2ONtTyBPDoonntnt0cMBs7NGe0PeqNc4O','alumni',NULL,1,NULL,'2026-12-13 22:43:25','2026-12-13 22:43:25'),
-(18,'2010116','Intan Permata',NULL,NULL,'$2y$12$fUCH91eTaZJOFSA3xATEyuq/5uyQ/LosawGl4lzZ4XxX1rL9bwJT6','alumni',NULL,1,NULL,'2026-12-13 22:43:26','2026-12-13 22:43:26'),
-(19,'2010117','Reza Firmansyah',NULL,NULL,'$2y$12$oMut5RVIAoCl6pSGlpap7e3DuLptUK1a4353HHbXdMJm53xJJ6iey','alumni',NULL,1,NULL,'2026-12-13 22:43:26','2026-12-13 22:43:26'),
-(20,'2010118','Citra Ayu',NULL,NULL,'$2y$12$iuGKImoe8Gg7w.hmE0hUzefR9Yn7eVwmbZevJk20Zm72GZZ2/9zPi','alumni',NULL,1,NULL,'2026-12-13 22:43:26','2026-12-13 22:43:26');
+(1,'ADM001','Staf Program Studi','admin@example.com',NULL,'$2y$12$3RsBNmIhoHU.l5uwnzSceO.UfpoSgDJ6YgTZqqnyK/Uq7H0pGJIhK','admin',NULL,NULL,1,NULL,'2026-12-13 22:43:21','2026-12-13 22:43:21'),
+(2,'KPR001','Ketua Program Studi','kaprodi@example.com',NULL,'$2y$12$qKDHBPv.gEYXko3EoYidY.odlkqnf2dDE6hPpnW03dfYDLtAQTeTa','dosen','kaprodi',NULL,1,NULL,'2026-12-13 22:43:21','2026-12-13 22:43:21'),
+(3,'2010101','Rizky Pratama',NULL,NULL,'$2y$12$If1dKgrv.ccoX0rVyY/k6.X2.vP82s9304hGN3NGu8JK75z0PgSp.','alumni',NULL,NULL,1,NULL,'2026-12-13 22:43:22','2026-12-13 22:43:22'),
+(4,'2010102','Siti Nurhaliza',NULL,NULL,'$2y$12$T6I5BadhnsYQwyMCm2YWResQ/TiUssSwOS/Q6/iN3RPaZ3sHDbSJe','alumni',NULL,NULL,1,NULL,'2026-12-13 22:43:22','2026-12-13 22:43:22'),
+(5,'2010103','Dimas Anggara',NULL,NULL,'$2y$12$F7diTDMdVTbm84SnaKdPA.ww9oN0KcvdgLz9ZkskKOzB.tdv1yewO','alumni',NULL,NULL,1,NULL,'2026-12-13 22:43:22','2026-12-13 22:43:22'),
+(6,'2010104','Putri Maharani',NULL,NULL,'$2y$12$Dq0idda9XVX1gyuZXLYmk.zpI6EdX75sBXyezFh1aA5.gVRTFjce6','alumni',NULL,NULL,1,NULL,'2026-12-13 22:43:22','2026-12-13 22:43:22'),
+(7,'2010105','Fajar Nugraha',NULL,NULL,'$2y$12$XRHxXH0z9mM.XDHGhPAaXOyOXEaqVTBrnUiZiAptZiWmYGSp3o3KO','alumni',NULL,NULL,1,NULL,'2026-12-13 22:43:23','2026-12-13 22:43:23'),
+(8,'2010106','Anisa Rahma',NULL,NULL,'$2y$12$nb5Dc/jRhpkI70xKYdig5.tbowTmuAZtSs9lh4F1WYHYUzGl6OFye','alumni',NULL,NULL,1,NULL,'2026-12-13 22:43:23','2026-12-13 22:43:23'),
+(9,'2010107','Bayu Setiawan',NULL,NULL,'$2y$12$4W2MBtL6YSpn2isGnnjdCOBi140.I5iyBanJvi/UtARQUJNAM9YPy','alumni',NULL,NULL,1,NULL,'2026-12-13 22:43:23','2026-12-13 22:43:23'),
+(10,'2010108','Dewi Lestari',NULL,NULL,'$2y$12$jG7Iv2DL56KvlUeYH.Qo1.nHYIBRGjQofzHTqwieAefhUwwZmPAbm','alumni',NULL,NULL,1,NULL,'2026-12-13 22:43:24','2026-12-13 22:43:24'),
+(11,'2010109','Ilham Maulana',NULL,NULL,'$2y$12$Ps1/6fT0Wx.6J88TwoljFu4qvYshKGfL3MUli.nwx7.cGXaxfYFRq','alumni',NULL,NULL,1,NULL,'2026-12-13 22:43:24','2026-12-13 22:43:24'),
+(12,'2010110','Nabila Azzahra',NULL,NULL,'$2y$12$Q85QcJ4cjymyoYlvkW.r0enYN8qLwz431cTsavc8Pt2MRuNGEs9vW','alumni',NULL,NULL,1,NULL,'2026-12-13 22:43:24','2026-12-13 22:43:24'),
+(13,'2010111','Rama Wijaya',NULL,NULL,'$2y$12$UieB9NUxf9jrL/yfCMkYBubYSesxRJF61tOTKcinZTT5OA20f299a','alumni',NULL,NULL,1,NULL,'2026-12-13 22:43:24','2026-12-13 22:43:24'),
+(14,'2010112','Salsabila Putri',NULL,NULL,'$2y$12$eQwSS7e8OlGFbk34lSMmv.ufMUUcCZGKn3ebv/KOfLWWQ/mBx0IRO','alumni',NULL,NULL,1,NULL,'2026-12-13 22:43:25','2026-12-13 22:43:25'),
+(15,'2010113','Galih Prakoso',NULL,NULL,'$2y$12$f84LBp5zzpp4MYWAJrXiWOJixZrfZmjXZarygvR7aHukLlt/Ytgn.','alumni',NULL,NULL,1,NULL,'2026-12-13 22:43:25','2026-12-13 22:43:25'),
+(16,'2010114','Maya Kusuma',NULL,NULL,'$2y$12$R9Ot5ivKci1fMwtHZYrqQOrYpUlwhPYDYYym7QhkuVXwkFgrlLGFq','alumni',NULL,NULL,1,NULL,'2026-12-13 22:43:25','2026-12-13 22:43:25'),
+(17,'2010115','Yoga Permana',NULL,NULL,'$2y$12$ZVv6tbPIdDA5gXn53n1C2ONtTyBPDoonntnt0cMBs7NGe0PeqNc4O','alumni',NULL,NULL,1,NULL,'2026-12-13 22:43:25','2026-12-13 22:43:25'),
+(18,'2010116','Intan Permata',NULL,NULL,'$2y$12$fUCH91eTaZJOFSA3xATEyuq/5uyQ/LosawGl4lzZ4XxX1rL9bwJT6','alumni',NULL,NULL,1,NULL,'2026-12-13 22:43:26','2026-12-13 22:43:26'),
+(19,'2010117','Reza Firmansyah',NULL,NULL,'$2y$12$oMut5RVIAoCl6pSGlpap7e3DuLptUK1a4353HHbXdMJm53xJJ6iey','alumni',NULL,NULL,1,NULL,'2026-12-13 22:43:26','2026-12-13 22:43:26'),
+(20,'2010118','Citra Ayu',NULL,NULL,'$2y$12$iuGKImoe8Gg7w.hmE0hUzefR9Yn7eVwmbZevJk20Zm72GZZ2/9zPi','alumni',NULL,NULL,1,NULL,'2026-12-13 22:43:26','2026-12-13 22:43:26'),
+(21,'DSN001','Dosen Program Studi','dosen@example.com',NULL,'$2y$12$WkQOnGVZutSbo.SbJh6lNOK4.gheBSdGnxLfbR4GXIgQ1xLffmb/W','dosen','biasa',NULL,1,NULL,'2026-12-14 00:00:00','2026-12-14 00:00:00'),
+(22,'DSN002','Dr. Andi Setiawan, S.Kom., M.Kom.','andi.setiawan@example.com',NULL,'$2y$12$K4VU5sl.x4b.2tqN54ZWk.POPCYdUgNkMrnAir/JQ8wmrSsfF20LK','dosen','biasa',NULL,1,NULL,'2026-12-14 00:00:00','2026-12-14 00:00:00'),
+(23,'DSN003','Siti Rahmawati, S.T., M.T.','siti.rahmawati@example.com',NULL,'$2y$12$K4VU5sl.x4b.2tqN54ZWk.POPCYdUgNkMrnAir/JQ8wmrSsfF20LK','dosen','biasa',NULL,1,NULL,'2026-12-14 00:00:00','2026-12-14 00:00:00'),
+(24,'DSN004','Budi Santoso, S.Kom., M.T.','budi.santoso@example.com',NULL,'$2y$12$K4VU5sl.x4b.2tqN54ZWk.POPCYdUgNkMrnAir/JQ8wmrSsfF20LK','dosen','biasa',NULL,1,NULL,'2026-12-14 00:00:00','2026-12-14 00:00:00'),
+(25,'DSN005','Dewi Anggraini, S.Kom., M.Kom.','dewi.anggraini@example.com',NULL,'$2y$12$K4VU5sl.x4b.2tqN54ZWk.POPCYdUgNkMrnAir/JQ8wmrSsfF20LK','dosen','biasa',NULL,1,NULL,'2026-12-14 00:00:00','2026-12-14 00:00:00'),
+(26,'DSN006','Rizal Firmansyah, S.T., M.Kom.','rizal.firmansyah@example.com',NULL,'$2y$12$K4VU5sl.x4b.2tqN54ZWk.POPCYdUgNkMrnAir/JQ8wmrSsfF20LK','dosen','biasa',NULL,1,NULL,'2026-12-14 00:00:00','2026-12-14 00:00:00'),
+(27,'DSN007','Maya Puspitasari, S.Kom., M.T.','maya.puspitasari@example.com',NULL,'$2y$12$K4VU5sl.x4b.2tqN54ZWk.POPCYdUgNkMrnAir/JQ8wmrSsfF20LK','dosen','biasa',NULL,1,NULL,'2026-12-14 00:00:00','2026-12-14 00:00:00'),
+(28,'DSN008','Fajar Nugroho, S.Kom., M.Kom.','fajar.nugroho@example.com',NULL,'$2y$12$K4VU5sl.x4b.2tqN54ZWk.POPCYdUgNkMrnAir/JQ8wmrSsfF20LK','dosen','biasa',NULL,1,NULL,'2026-12-14 00:00:00','2026-12-14 00:00:00'),
+(29,'DSN009','Nina Kurniawati, S.T., M.T.','nina.kurniawati@example.com',NULL,'$2y$12$K4VU5sl.x4b.2tqN54ZWk.POPCYdUgNkMrnAir/JQ8wmrSsfF20LK','dosen','biasa',NULL,1,NULL,'2026-12-14 00:00:00','2026-12-14 00:00:00');
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

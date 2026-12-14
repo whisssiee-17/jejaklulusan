@@ -14,6 +14,13 @@
 @php
     $authUser = auth()->user();
     $role = $authUser->role;
+    $isGuest = $authUser->isTamu();
+    $isKaprodi = $authUser->isKaprodi();
+    $portalGuard = match ($role) {
+        'admin' => 'admin',
+        'dosen' => $isKaprodi ? 'kaprodi' : 'dosen',
+        default => 'alumni',
+    };
     $icons = [
         'grid' => '<svg viewBox="0 0 14 14" fill="currentColor"><path d="M0 0H6V6H0V0ZM8 0H14V6H8V0ZM0 8H6V14H0V8ZM8 8H14V14H8V8Z"/></svg>',
         'cal' => '<svg viewBox="0 0 14 14" fill="currentColor"><path d="M2 0H12C13.1 0 14 0.9 14 2V12C14 13.1 13.1 14 12 14H2C0.9 14 0 13.1 0 12V2C0 0.9 0.9 0 2 0ZM2 4V12H12V4H2Z"/></svg>',
@@ -23,10 +30,37 @@
     ];
 
     $portal = [
-        'admin' => ['chip' => 'PORTAL ADMIN (STAF PRODI)', 'class' => 'v-chip-info'],
+        'admin' => ['chip' => 'PORTAL STAFF PRODI', 'class' => 'v-chip-info'],
         'alumni' => ['chip' => 'PORTAL ALUMNI', 'class' => 'v-chip-acc'],
-        'kaprodi' => ['chip' => 'PORTAL KAPRODI', 'class' => 'v-chip-neutral'],
+        'dosen' => [
+            'chip' => $isKaprodi ? 'PORTAL KAPRODI' : 'PORTAL DOSEN',
+            'class' => $isKaprodi ? 'v-chip-info' : 'v-chip-neutral',
+        ],
     ][$role];
+
+    $menuDosen = [
+        [
+            'label' => 'Overview Lulusan',
+            'url' => $isKaprodi ? route('kaprodi.overview') : route('dosen.overview'),
+            'icon' => 'chart',
+            'on' => $isKaprodi ? request()->routeIs('kaprodi.overview') : request()->routeIs('dosen.overview'),
+        ],
+        [
+            'label' => 'Laporan Alumni',
+            'url' => $isKaprodi ? route('kaprodi.laporan') : route('dosen.laporan'),
+            'icon' => 'doc',
+            'on' => $isKaprodi ? request()->routeIs('kaprodi.laporan*') : request()->routeIs('dosen.laporan*'),
+        ],
+    ];
+
+    $menuAlumni = [
+        ['label' => 'Beranda', 'url' => route('alumni.beranda'), 'icon' => 'grid', 'on' => request()->routeIs('alumni.beranda')],
+    ];
+    if (!$isGuest) {
+        $menuAlumni[] = ['label' => 'Kuesioner Tracer Study', 'url' => route('alumni.kuesioner'), 'icon' => 'doc', 'on' => request()->routeIs('alumni.kuesioner*')];
+        $menuAlumni[] = ['label' => 'Riwayat Pekerjaan', 'url' => route('alumni.pekerjaan'), 'icon' => 'chart', 'on' => request()->routeIs('alumni.pekerjaan*')];
+    }
+    $menuAlumni[] = ['label' => 'Lowongan Kerja', 'url' => route('lowongan', ['portal' => 'alumni']), 'icon' => 'cal', 'on' => request()->routeIs('lowongan')];
 
     $nav = match ($role) {
         'admin' => array_merge(
@@ -39,17 +73,8 @@
             [['heading' => 'LAYANAN'],
              ['label' => 'Kirim Pengingat', 'url' => route('admin.pengingat'), 'icon' => 'cal', 'on' => request()->routeIs('admin.pengingat*')]]
         ),
-        'alumni' => [
-            ['label' => 'Beranda', 'url' => route('alumni.beranda'), 'icon' => 'grid', 'on' => request()->routeIs('alumni.beranda')],
-            ['label' => 'Kuesioner Tracer Study', 'url' => route('alumni.kuesioner'), 'icon' => 'doc', 'on' => request()->routeIs('alumni.kuesioner*')],
-            ['label' => 'Riwayat Pekerjaan', 'url' => route('alumni.pekerjaan'), 'icon' => 'chart', 'on' => request()->routeIs('alumni.pekerjaan*')],
-            ['label' => 'Lowongan Kerja', 'url' => route('lowongan'), 'icon' => 'cal', 'on' => request()->routeIs('lowongan')],
-        ],
-        'kaprodi' => [
-            ['label' => 'Overview Lulusan', 'url' => route('kaprodi.overview'), 'icon' => 'chart', 'on' => request()->routeIs('kaprodi.overview')],
-            ['label' => 'Laporan Alumni', 'url' => route('kaprodi.laporan'), 'icon' => 'doc', 'on' => request()->routeIs('kaprodi.laporan')],
-            ['label' => 'Lowongan Kerja', 'url' => route('lowongan'), 'icon' => 'cal', 'on' => request()->routeIs('lowongan')],
-        ],
+        'alumni' => $menuAlumni,
+        'dosen' => $menuDosen,
     };
 
     $foto = $authUser->foto_profil ? asset('storage/' . $authUser->foto_profil) : null;
@@ -88,11 +113,14 @@
                 @endforeach
 
                 <div class="v-nav-divider"></div>
-                <a href="{{ route('profil.edit') }}" class="v-nav-item {{ request()->routeIs('profil.edit') ? 'active' : '' }}">
-                    {!! $icons['user'] !!}<span>Edit Profil</span>
-                </a>
+                @if (!$isGuest)
+                    <a href="{{ route('profil.edit', ['portal' => $portalGuard]) }}" class="v-nav-item {{ request()->routeIs('profil.edit') ? 'active' : '' }}">
+                        {!! $icons['user'] !!}<span>Edit Profil</span>
+                    </a>
+                @endif
                 <form action="{{ route('logout') }}" method="POST" style="margin:0;">
                     @csrf
+                    <input type="hidden" name="portal" value="{{ $portalGuard }}">
                     <button type="submit" class="v-nav-item" style="width:100%;height:36px;font-size:13px;color:var(--status-crit-text);background:none;border:none;cursor:pointer;text-align:left;">
                         <span>Keluar</span>
                     </button>
@@ -131,11 +159,20 @@
                     <div id="notifDropdown" class="v-notif-dropdown">
                         <div class="v-h4">Notifikasi</div>
                         @forelse ($topNotifications ?? [] as $n)
-                            <div style="background:var(--status-warn-bg);border:1px solid var(--status-warn-border);border-radius:8px;padding:10px 12px;">
-                                <div style="font-size:12px;font-weight:600;color:var(--v-text);">{{ $n->judul }}</div>
-                                <div style="font-size:12px;color:var(--v-text-sec);margin-top:2px;">{{ $n->pesan }}</div>
-                                @if ($n->waktu)<div class="font-mono" style="font-size:11px;color:var(--v-text-sec);margin-top:4px;">{{ $n->waktu }}</div>@endif
-                            </div>
+                            @php $notifUrl = data_get($n, 'url'); @endphp
+                            @if ($notifUrl)
+                                <a href="{{ $notifUrl }}" style="display:block;background:var(--status-warn-bg);border:1px solid var(--status-warn-border);border-radius:8px;padding:10px 12px;">
+                                    <div style="font-size:12px;font-weight:600;color:var(--v-text);">{{ data_get($n, 'judul') }}</div>
+                                    <div style="font-size:12px;color:var(--v-text-sec);margin-top:2px;">{{ data_get($n, 'pesan') }}</div>
+                                    @if (data_get($n, 'waktu'))<div class="font-mono" style="font-size:11px;color:var(--v-text-sec);margin-top:4px;">{{ data_get($n, 'waktu') }}</div>@endif
+                                </a>
+                            @else
+                                <div style="background:var(--status-warn-bg);border:1px solid var(--status-warn-border);border-radius:8px;padding:10px 12px;">
+                                    <div style="font-size:12px;font-weight:600;color:var(--v-text);">{{ data_get($n, 'judul') }}</div>
+                                    <div style="font-size:12px;color:var(--v-text-sec);margin-top:2px;">{{ data_get($n, 'pesan') }}</div>
+                                    @if (data_get($n, 'waktu'))<div class="font-mono" style="font-size:11px;color:var(--v-text-sec);margin-top:4px;">{{ data_get($n, 'waktu') }}</div>@endif
+                                </div>
+                            @endif
                         @empty
                             <div class="v-subbox" style="font-size:12px;color:var(--v-text-sec);">Tidak ada notifikasi baru.</div>
                         @endforelse
@@ -143,15 +180,6 @@
                 </div>
 
                 <button type="button" class="v-theme-btn" data-toggle-theme><span data-theme-label aria-label="Tema terang">☀</span></button>
-
-                <div class="v-user-pill">
-                    @if ($foto)
-                        <img src="{{ $foto }}" alt="" class="v-avatar v-av-24" style="object-fit:cover;">
-                    @else
-                        <span class="v-avatar v-av-24" style="background:var(--v-sage);">{{ substr($authUser->initials(), 0, 1) }}</span>
-                    @endif
-                    <span class="v-user-pill-name">{{ $authUser->nama_lengkap }}</span>
-                </div>
             </div>
         </header>
 

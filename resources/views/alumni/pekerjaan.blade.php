@@ -4,19 +4,34 @@
 @section('breadcrumb', 'Alumni / Riwayat Pekerjaan')
 
 @section('content')
+@php
+    $isGuest = auth()->user()?->isTamu() ?? false;
+@endphp
+
 <div class="v-page-header">
     <div>
         <h1 class="v-h2">Riwayat pekerjaan</h1>
-        <p class="v-sub" style="margin-top:4px;">Catat pekerjaan Anda, termasuk lama menunggu dan kecocokannya dengan program studi.</p>
+        <p class="v-sub" style="margin-top:4px;">{{ $isGuest ? 'Daftar riwayat pekerjaan alumni pada mode tamu.' : 'Catat pekerjaan Anda, termasuk lama menunggu dan kecocokannya dengan program studi.' }}</p>
     </div>
-    <button type="button" class="v-btn v-btn-primary" data-dialog-new="jobDialog">Tambah pekerjaan</button>
+    @if (!$isGuest)
+        <button type="button" class="v-btn v-btn-primary" data-dialog-new="jobDialog">Tambah pekerjaan</button>
+    @endif
 </div>
 
 <div class="v-table-card">
     <div class="v-table-wrap">
         <table class="v-table">
             <thead>
-                <tr><th>Perusahaan</th><th>Jabatan</th><th style="width:120px;">Mulai</th><th style="width:100px;">Tunggu</th><th style="width:130px;">Kesesuaian</th><th style="width:170px;"></th></tr>
+                <tr>
+                    <th>Perusahaan</th>
+                    <th>Jabatan</th>
+                    <th style="width:120px;">Mulai</th>
+                    <th style="width:100px;">Tunggu</th>
+                    <th style="width:130px;">Kesesuaian</th>
+                    @if (!$isGuest)
+                        <th style="width:170px;"></th>
+                    @endif
+                </tr>
             </thead>
             <tbody>
             @forelse ($rows as $p)
@@ -26,26 +41,29 @@
                     <td class="font-mono" style="font-size:12px;">{{ $p->tanggal_mulai?->translatedFormat('M Y') ?? '-' }}</td>
                     <td class="font-mono" style="font-size:12px;">{{ $p->waktu_tunggu_bulan !== null ? $p->waktu_tunggu_bulan . ' bulan' : '-' }}</td>
                     <td><span class="v-chip {{ ['sesuai' => 'v-chip-acc', 'sebagian' => 'v-chip-warn', 'tidak_sesuai' => 'v-chip-err'][$p->kesesuaian] }}">{{ \App\Models\PekerjaanAlumni::KESESUAIAN[$p->kesesuaian] }}</span></td>
-                    <td>
-                        <div class="v-actions">
-                            <button type="button" class="v-btn v-btn-secondary v-btn-sm" data-dialog-edit="jobDialog"
-                                    data-update-url="{{ route('alumni.pekerjaan.update', $p->id) }}"
-                                    data-values="{{ json_encode($p->only(['perusahaan', 'jabatan', 'tanggal_mulai', 'waktu_tunggu_bulan', 'kesesuaian'])) }}">Ubah</button>
-                            <form method="POST" action="{{ route('alumni.pekerjaan.destroy', $p->id) }}" style="margin:0;">
-                                @csrf @method('DELETE')
-                                <button type="submit" class="v-btn v-btn-err-outline v-btn-sm" data-delete-confirm>Hapus</button>
-                            </form>
-                        </div>
-                    </td>
+                    @if (!$isGuest)
+                        <td>
+                            <div class="v-actions">
+                                <button type="button" class="v-btn v-btn-secondary v-btn-sm" data-dialog-edit="jobDialog"
+                                        data-update-url="{{ route('alumni.pekerjaan.update', $p->id) }}"
+                                        data-values="{{ json_encode($p->only(['perusahaan', 'jabatan', 'tanggal_mulai', 'waktu_tunggu_bulan', 'kesesuaian'])) }}">Ubah</button>
+                                <form method="POST" action="{{ route('alumni.pekerjaan.destroy', $p->id) }}" style="margin:0;">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="v-btn v-btn-err-outline v-btn-sm" data-delete-confirm>Hapus</button>
+                                </form>
+                            </div>
+                        </td>
+                    @endif
                 </tr>
             @empty
-                <tr><td colspan="6" class="v-empty">Belum ada pekerjaan tercatat. Klik "Tambah pekerjaan" untuk memulai.</td></tr>
+                <tr><td colspan="{{ $isGuest ? 5 : 6 }}" class="v-empty">{{ $isGuest ? 'Belum ada pekerjaan tercatat.' : 'Belum ada pekerjaan tercatat. Klik "Tambah pekerjaan" untuk memulai.' }}</td></tr>
             @endforelse
             </tbody>
         </table>
     </div>
 </div>
 
+@if (!$isGuest)
 <dialog id="jobDialog" class="v-dialog" data-store-url="{{ route('alumni.pekerjaan.store') }}" data-title-new="Tambah pekerjaan" data-title-edit="Ubah pekerjaan">
     <form method="POST" action="{{ route('alumni.pekerjaan.store') }}">
         @csrf
@@ -71,4 +89,5 @@
         </div>
     </form>
 </dialog>
+@endif
 @endsection

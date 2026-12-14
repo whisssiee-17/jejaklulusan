@@ -13,7 +13,11 @@ class ProfileController extends Controller
     public function edit(Request $request)
     {
         $user = $request->user();
-        return view('profile.edit', ['user' => $user, 'alumni' => $user->role === 'alumni' ? $user->alumni : null]);
+
+        return view('profile.edit', [
+            'user' => $user,
+            'alumni' => $user->role === 'alumni' ? $user->alumni : null,
+        ]);
     }
 
     public function update(Request $request)
@@ -43,7 +47,9 @@ class ProfileController extends Controller
         }
 
         if ($request->hasFile('foto')) {
-            if ($user->foto_profil) Storage::disk('public')->delete($user->foto_profil);
+            if ($user->foto_profil) {
+                Storage::disk('public')->delete($user->foto_profil);
+            }
             $user->foto_profil = $request->file('foto')->store('foto-profil', 'public');
         }
 
@@ -62,6 +68,9 @@ class ProfileController extends Controller
             ]);
         }
 
-        return redirect()->route('profil.edit')->with('success', 'Profil berhasil diperbarui.');
+        $portal = $request->input('portal');
+        $params = in_array($portal, ['admin', 'kaprodi', 'dosen', 'alumni'], true) ? ['portal' => $portal] : [];
+
+        return redirect()->route('profil.edit', $params)->with('success', 'Profil berhasil diperbarui.');
     }
 }

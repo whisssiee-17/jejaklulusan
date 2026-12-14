@@ -12,6 +12,7 @@ use App\Models\User;
 use Database\Seeders\JejakLulusanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class JejakLulusanTest extends TestCase
@@ -40,7 +41,7 @@ class JejakLulusanTest extends TestCase
 
     public function test_halaman_terproteksi_mengarah_ke_login(): void
     {
-        foreach (['/admin/dashboard', '/alumni/beranda', '/kaprodi/overview', '/profil'] as $url) {
+        foreach (['/admin/dashboard', '/alumni/beranda', '/dosen/overview', '/profil'] as $url) {
             $this->get($url)->assertRedirect('/login');
         }
     }
@@ -49,6 +50,8 @@ class JejakLulusanTest extends TestCase
     {
         $this->post('/portal-staf', ['nomor_induk' => 'ADM001', 'password' => 'admin123'])->assertRedirect(route('admin.dashboard'));
         $this->post('/logout')->assertRedirect(route('login'));
+        $this->post('/login', ['nomor_induk' => 'DSN001', 'password' => 'dosen123'])->assertRedirect(route('dosen.overview'));
+        $this->post('/logout');
         $this->post('/login', ['nomor_induk' => 'KPR001', 'password' => 'kaprodi123'])->assertRedirect(route('kaprodi.overview'));
         $this->post('/logout');
         $this->post('/login', ['nomor_induk' => '2010101', 'password' => '2010101'])->assertRedirect(route('alumni.beranda'));
@@ -56,7 +59,7 @@ class JejakLulusanTest extends TestCase
 
     public function test_login_gagal_dan_akun_nonaktif(): void
     {
-        $this->post('/login', ['nomor_induk' => 'KPR001', 'password' => 'salah'])->assertRedirect(route('login'))->assertSessionHas('login_error');
+        $this->post('/login', ['nomor_induk' => 'DSN001', 'password' => 'salah'])->assertRedirect(route('login'))->assertSessionHas('login_error');
         User::where('nomor_induk', '2010102')->update(['is_active' => false]);
         $this->post('/login', ['nomor_induk' => '2010102', 'password' => '2010102'])->assertSessionHas('login_error');
         $this->assertGuest();
@@ -65,9 +68,14 @@ class JejakLulusanTest extends TestCase
     public function test_pembatasan_akses_antar_peran(): void
     {
         $this->sebagai('2010101')->get('/admin/dashboard')->assertForbidden();
+        $this->sebagai('2010101')->get('/dosen/overview')->assertForbidden();
         $this->sebagai('2010101')->get('/kaprodi/overview')->assertForbidden();
-        $this->sebagai('KPR001')->get('/admin/data/alumni')->assertForbidden();
-        $this->sebagai('KPR001')->get('/alumni/beranda')->assertForbidden();
+        $this->sebagai('DSN001')->get('/admin/data/alumni')->assertForbidden();
+        $this->sebagai('DSN001')->get('/alumni/beranda')->assertForbidden();
+        $this->sebagai('DSN001')->get('/kaprodi/overview')->assertForbidden();
+        $this->sebagai('DSN001')->get('/kaprodi/laporan')->assertForbidden();
+        $this->sebagai('DSN001')->put('/kaprodi/laporan/1', [])->assertForbidden();
+        $this->sebagai('DSN001')->delete('/kaprodi/laporan/1')->assertForbidden();
         $this->sebagai('ADM001')->get('/alumni/kuesioner')->assertForbidden();
     }
 
@@ -81,6 +89,69 @@ class JejakLulusanTest extends TestCase
         $a->get('/admin/data/tidak-ada')->assertNotFound();
         $a->get('/admin/pengingat')->assertOk()->assertSee('Dimas');
         $a->get('/admin/data/alumni?q=Rizky')->assertOk()->assertViewHas('rows', fn ($r) => $r->total() === 1 && $r->first()->nama_alumni === 'Rizky Pratama');
+    }
+
+    public function test_admin_jawaban_digabung_per_submit_dan_crud(): void
+    {
+        $a = $this->sebagai('ADM001');
+        $periodeAktif = PeriodeSurvei::aktif();
+        $periodeLama = PeriodeSurvei::where('is_aktif', false)->firstOrFail();
+
+        // Seeder: 8 alumni mengisi periode 2025 + 5 alumni mengisi periode 2026 = 13 pengisian (bukan 31 baris terpisah)
+        $a->get('/admin/data/jawaban')
+            ->assertOk()
+            ->assertViewHas('rows', fn ($r) => $r->total() === 13);
+
+        // Filter periode dan pencarian nama alumni
+        $a->get("/admin/data/jawaban?periode={$periodeAktif->id}&q=Rizky")
+            ->assertOk()
+            ->assertViewHas('rows', fn ($r) => $r->total() === 1 && $r->first()->daftar_jawaban->count() === 3);
+
+        // Tambah jawaban gabungan untuk alumni yang belum mengisi periode aktif
+        $alumni = Alumni::where('nim', '2010103')->firstOrFail();
+        $q = $periodeAktif->pertanyaan;
+
+        $a->post('/admin/data/jawaban', [
+            'alumni_id' => $alumni->id,
+            'periode_id' => $periodeAktif->id,
+            'j' => [
+                $q[0]->id => 'Portal kerja',
+                $q[1]->id => '4',
+                $q[3]->id => 'Pengembangan Web',
+            ],
+        ])->assertRedirect(route('admin.data', 'jawaban'))->assertSessionHas('success');
+
+        $this->assertSame(3, $alumni->jawaban()->count());
+
+        // Ubah beberapa jawaban sekaligus dalam satu submit (termasuk mengosongkan satu jawaban dan menambah jawaban lain)
+        $repId = JawabanSurvei::where('alumni_id', $alumni->id)->value('id');
+        $a->put("/admin/data/jawaban/{$repId}", [
+            'grouped_submit' => 1,
+            'j' => [
+                $q[0]->id => 'Jejaring alumni',
+                $q[1]->id => '',
+                $q[2]->id => '5',
+                $q[3]->id => 'Basis Data',
+            ],
+        ])->assertRedirect(route('admin.data', 'jawaban'))->assertSessionHas('success');
+
+        $this->assertSame('Jejaring alumni', $alumni->jawaban()->where('pertanyaan_id', $q[0]->id)->value('isi_jawaban'));
+        $this->assertNull($alumni->jawaban()->where('pertanyaan_id', $q[1]->id)->first());
+        $this->assertSame('5', $alumni->jawaban()->where('pertanyaan_id', $q[2]->id)->value('isi_jawaban'));
+        $this->assertSame('Basis Data', $alumni->jawaban()->where('pertanyaan_id', $q[3]->id)->value('isi_jawaban'));
+
+        // Pastikan hapus pengisian pada satu periode tidak menghapus periode lainnya
+        $rizky = Alumni::where('nim', '2010101')->firstOrFail();
+        $rizky2026RepId = JawabanSurvei::where('alumni_id', $rizky->id)
+            ->whereHas('pertanyaan', fn ($p) => $p->where('periode_id', $periodeAktif->id))
+            ->value('id');
+
+        $a->delete("/admin/data/jawaban/{$rizky2026RepId}")
+            ->assertRedirect(route('admin.data', 'jawaban'))
+            ->assertSessionHas('success');
+
+        $this->assertSame(0, $rizky->jawaban()->whereHas('pertanyaan', fn ($p) => $p->where('periode_id', $periodeAktif->id))->count());
+        $this->assertSame(2, $rizky->jawaban()->whereHas('pertanyaan', fn ($p) => $p->where('periode_id', $periodeLama->id))->count());
     }
 
     public function test_crud_lowongan_oleh_admin(): void
@@ -151,6 +222,79 @@ class JejakLulusanTest extends TestCase
         $this->assertStringNotContainsString('{nama}', $p->pesan);
     }
 
+    public function test_pengingat_target_terpilih_jeda_kirim_ulang_dan_notifikasi_alumni(): void
+    {
+        $a = $this->sebagai('ADM001');
+        $periode = PeriodeSurvei::aktif();
+        $dimas = Alumni::where('nim', '2010103')->firstOrFail(); // sudah punya 1 pengingat di seeder
+        $anisa = Alumni::where('nim', '2010106')->firstOrFail(); // belum pernah diingatkan
+
+        // Pilih target kosong ditolak
+        $a->post('/admin/pengingat', ['pilih_target' => 1, 'pesan' => 'Halo {nama}'])
+            ->assertSessionHas('error');
+
+        // Kirim ke alumni terpilih dengan placeholder lengkap + jeda 7 hari
+        // Dimas baru diingatkan (seeder), jadi dilewati; Anisa menerima pengingat
+        $sebelum = PengingatSurvei::count();
+        $a->post('/admin/pengingat', [
+            'pilih_target' => 1,
+            'jeda_hari' => 7,
+            'alumni_ids' => [$dimas->id, $anisa->id],
+            'pesan' => 'Halo {nama} ({nim}, {tahun_lulus}), isi {periode} sebelum {batas}',
+        ])->assertSessionHas('success');
+
+        $this->assertSame($sebelum + 1, PengingatSurvei::count());
+        $baru = PengingatSurvei::latest('id')->first();
+        $this->assertSame($anisa->id, $baru->alumni_id);
+        $this->assertStringContainsString('2010106', $baru->pesan);
+        $this->assertStringContainsString('2024', $baru->pesan);
+        $this->assertStringNotContainsString('{batas}', $baru->pesan);
+
+        // Simulasi Fonnte aktif + kirim ulang pengingat gagal & satuan
+        config(['services.fonnte.token' => 'token-uji']);
+        Http::fake(['https://api.fonnte.com/send' => Http::response(['status' => true], 200)]);
+
+        $gagal = PengingatSurvei::create([
+            'periode_id' => $periode->id,
+            'alumni_id' => $anisa->id,
+            'pesan' => 'Coba ulang',
+            'status' => 'gagal',
+        ]);
+
+        $a->post('/admin/pengingat/ulang-gagal')->assertSessionHas('success');
+        $this->assertSame('terkirim', $gagal->fresh()->status);
+
+        $a->post("/admin/pengingat/{$baru->id}/ulang")->assertSessionHas('success');
+        $this->assertSame('terkirim', $baru->fresh()->status);
+
+        // Notifikasi pengingat muncul di beranda alumni sebelum mengisi, lalu hilang setelah mengisi
+        $this->sebagai('2010106')->get('/alumni/beranda')->assertOk()->assertSee('Pengingat terbaru');
+        $q = $periode->pertanyaan;
+        $this->sebagai('2010106')->post('/alumni/kuesioner', ['j' => [$q[1]->id => '5']])->assertSessionHas('success');
+        $this->sebagai('2010106')->get('/alumni/beranda')->assertOk()->assertDontSee('Pengingat terbaru');
+
+        // CRUD Riwayat Pengingat (/admin/data/pengingat) menentukan status otomatis tanpa input status manual
+        config(['services.fonnte.token' => '']);
+        $this->sebagai('ADM001')->post('/admin/data/pengingat', [
+            'periode_id' => $periode->id,
+            'alumni_id' => $dimas->id,
+            'pesan' => 'Halo {nama}, pengingat otomatis',
+        ])->assertRedirect(route('admin.data', 'pengingat'))->assertSessionHas('success');
+
+        $dibuat = PengingatSurvei::latest('id')->first();
+        $this->assertSame('antre', $dibuat->status);
+        $this->assertStringContainsString($dimas->nama_alumni, $dibuat->pesan);
+
+        config(['services.fonnte.token' => 'token-uji']);
+        $this->sebagai('ADM001')->put("/admin/data/pengingat/{$dibuat->id}", [
+            'periode_id' => $periode->id,
+            'alumni_id' => $dimas->id,
+            'pesan' => 'Halo {nama}, update otomatis',
+        ])->assertRedirect(route('admin.data', 'pengingat'))->assertSessionHas('success');
+
+        $this->assertSame('terkirim', $dibuat->fresh()->status);
+    }
+
     public function test_alumni_mengisi_kuesioner(): void
     {
         $periode = PeriodeSurvei::aktif();
@@ -205,17 +349,40 @@ class JejakLulusanTest extends TestCase
         $this->actingAs($yatim)->get('/alumni/kuesioner')->assertRedirect(route('alumni.beranda'));
     }
 
-    public function test_dashboard_dan_laporan_kaprodi(): void
+    public function test_dashboard_dan_laporan_dosen(): void
+    {
+        $k = $this->sebagai('DSN001');
+        $k->get('/dosen/overview')->assertOk()->assertSee('Partisipasi per periode')->assertSee('Tracer Study 2026');
+        $k->get('/dosen/laporan')->assertOk()->assertSee('Rizky Pratama');
+        $k->get('/dosen/laporan?tahun=2025')->assertOk()->assertSee('Dewi Lestari')->assertDontSee('Rizky Pratama');
+        $k->get('/dosen/laporan?status=wirausaha')->assertOk()->assertSee('Fajar Nugraha')->assertDontSee('Rizky Pratama');
+        $this->sebagai('DSN001')->get('/dosen/laporan/ekspor')->assertOk()->assertHeader('content-disposition');
+        $csv = $this->sebagai('DSN001')->get('/dosen/laporan/ekspor?format=csv&tahun=2025');
+        $csv->assertOk();
+        $this->assertStringContainsString('Dewi Lestari', $csv->baseResponse->getFile()->getContent() ?? '');
+    }
+
+    public function test_dashboard_laporan_dan_kelola_kaprodi(): void
     {
         $k = $this->sebagai('KPR001');
         $k->get('/kaprodi/overview')->assertOk()->assertSee('Partisipasi per periode')->assertSee('Tracer Study 2026');
         $k->get('/kaprodi/laporan')->assertOk()->assertSee('Rizky Pratama');
-        $k->get('/kaprodi/laporan?tahun=2025')->assertOk()->assertSee('Dewi Lestari')->assertDontSee('Rizky Pratama');
-        $k->get('/kaprodi/laporan?status=wirausaha')->assertOk()->assertSee('Fajar Nugraha')->assertDontSee('Rizky Pratama');
-        $this->sebagai('KPR001')->get('/kaprodi/laporan/ekspor')->assertOk()->assertHeader('content-disposition');
-        $csv = $this->sebagai('KPR001')->get('/kaprodi/laporan/ekspor?format=csv&tahun=2025');
-        $csv->assertOk();
-        $this->assertStringContainsString('Dewi Lestari', $csv->baseResponse->getFile()->getContent() ?? '');
+        $k->get('/kaprodi/laporan/ekspor')->assertOk()->assertHeader('content-disposition');
+
+        $alumni = Alumni::where('nim', '2010108')->firstOrFail();
+        $k->put("/kaprodi/laporan/{$alumni->id}", [
+            'nama_alumni' => 'Dewi Lestari Updated',
+            'tahun_lulus' => 2025,
+            'status_saat_ini' => 'bekerja',
+            'perusahaan' => 'PT Maju',
+            'jabatan' => 'Engineer',
+            'waktu_tunggu_bulan' => 2,
+            'kesesuaian' => 'sesuai',
+        ])->assertSessionHas('success');
+        $this->assertSame('Dewi Lestari Updated', $alumni->fresh()->nama_alumni);
+
+        $k->delete("/kaprodi/laporan/{$alumni->id}")->assertSessionHas('success');
+        $this->assertNull(Alumni::find($alumni->id));
     }
 
     public function test_edit_profil_dan_ganti_password(): void
@@ -237,8 +404,18 @@ class JejakLulusanTest extends TestCase
         $this->get('/demo-login/alumni')->assertNotFound();
         config(['app.demo_login' => true]);
         $this->get('/demo-login/admin')->assertNotFound(); // admin tidak ada di masuk cepat
+
         $this->get('/demo-login/alumni')->assertRedirect(route('alumni.beranda'));
         $this->assertSame('alumni', auth()->user()->role);
+        $this->assertTrue(auth()->user()->isTamu());
+        $this->get('/profil')->assertRedirect(route('alumni.beranda'));
+        $this->get('/alumni/kuesioner')->assertRedirect(route('alumni.beranda'));
+
+        $this->get('/demo-login/dosen')->assertRedirect(route('dosen.overview'));
+        $this->assertTrue(auth()->user()->isDosenBiasa());
+
+        $this->get('/demo-login/kaprodi')->assertRedirect(route('kaprodi.overview'));
+        $this->assertTrue(auth()->user()->isKaprodi());
     }
 
     // ---------- Akses admin khusus ----------
@@ -262,7 +439,7 @@ class JejakLulusanTest extends TestCase
         $this->assertGuest();
 
         // akun non-admin tidak bisa masuk lewat pintu admin
-        $this->post('/portal-staf', ['nomor_induk' => 'KPR001', 'password' => 'kaprodi123'])->assertRedirect(route('admin.login'));
+        $this->post('/portal-staf', ['nomor_induk' => 'DSN001', 'password' => 'dosen123'])->assertRedirect(route('admin.login'));
         $this->assertGuest();
 
         $this->post('/portal-staf', ['nomor_induk' => 'ADM001', 'password' => 'admin123'])->assertRedirect(route('admin.dashboard'));

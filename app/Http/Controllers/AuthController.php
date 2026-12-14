@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\SetPortalGuard;
 use App\Models\Alumni;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -12,14 +13,21 @@ use Illuminate\Validation\Rule;
 
 class AuthController extends Controller
 {
-    // ---------- Login alumni & Kaprodi (admin TIDAK bisa masuk lewat sini) ----------
-
     public function showLogin()
     {
-        if (Auth::check()) {
-            return $this->keBeranda(Auth::user());
-        }
-        return view('auth.login', ['demoLogin' => config('app.demo_login')]);
+        $sesiAktif = collect([
+            'alumni' => ['label' => 'Alumni', 'route' => route('alumni.beranda')],
+            'dosen' => ['label' => 'Dosen', 'route' => route('dosen.overview')],
+            'kaprodi' => ['label' => 'Kaprodi', 'route' => route('kaprodi.overview')],
+        ])->map(function ($info, $guard) {
+            $user = Auth::guard($guard)->user();
+            return $user ? (object) ['label' => $info['label'], 'nama' => $user->nama_lengkap, 'url' => $info['route']] : null;
+        })->filter()->values();
+
+        return view('auth.login', [
+            'demoLogin' => config('app.demo_login'),
+            'sesiAktif' => $sesiAktif,
+        ]);
     }
 
     public function authenticate(Request $request): RedirectResponse
@@ -32,8 +40,15 @@ class AuthController extends Controller
             'password.required' => 'Password wajib diisi.',
         ]);
 
-        $berhasil = Auth::attempt([
-            'nomor_induk' => trim($data['nomor_induk']),
+        $nomorInduk = trim($data['nomor_induk']);
+        $kandidat = User::where('nomor_induk', $nomorInduk)
+            ->where('is_active', 1)
+            ->where('role', '!=', 'admin')
+            ->first();
+
+        $guard = $kandidat ? $this->guardUntuk($kandidat) : 'alumni';
+        $berhasil = $kandidat && Auth::guard($guard)->attempt([
+            'nomor_induk' => $nomorInduk,
             'password' => $data['password'],
             'is_active' => 1,
             fn ($query) => $query->where('role', '!=', 'admin'),
@@ -45,15 +60,13 @@ class AuthController extends Controller
         }
 
         $request->session()->regenerate();
-        return $this->keBeranda(Auth::user());
+        return $this->keBeranda(Auth::guard($guard)->user());
     }
-
-    // ---------- Sign up alumni ----------
 
     public function showRegister()
     {
-        if (Auth::check()) {
-            return $this->keBeranda(Auth::user());
+        if (Auth::guard('alumni')->check()) {
+            return $this->keBeranda(Auth::guard('alumni')->user());
         }
         return view('auth.register', ['hanyaTerdata' => config('app.signup_only_registered')]);
     }
@@ -104,12 +117,11 @@ class AuthController extends Controller
                 'email' => $data['email'],
                 'no_whatsapp' => $data['no_whatsapp'] ?? null,
                 'password' => $data['password'],
-                'role' => 'alumni',   // sign up selalu menghasilkan alumni
+                'role' => 'alumni',
                 'is_active' => true,
             ]);
 
             if ($alumni) {
-                // NIM sudah didata admin: hubungkan akun, lengkapi kontak yang masih kosong
                 $alumni->update([
                     'user_id' => $user->id,
                     'email' => $alumni->email ?: $data['email'],
@@ -129,18 +141,16 @@ class AuthController extends Controller
             return $user;
         });
 
-        Auth::login($user);
+        Auth::guard('alumni')->login($user);
         $request->session()->regenerate();
 
         return redirect()->route('alumni.beranda')->with('success', 'Akun berhasil dibuat. Selamat datang! Lengkapi pekerjaan dan isi kuesioner Anda.');
     }
 
-    // ---------- Akses admin khusus ----------
-
     public function showAdminLogin()
     {
-        if (Auth::check()) {
-            return $this->keBeranda(Auth::user());
+        if (Auth::guard('admin')->check()) {
+            return $this->keBeranda(Auth::guard('admin')->user());
         }
         return view('auth.admin-login', ['butuhKunci' => filled(config('app.admin_access_key'))]);
     }
@@ -160,7 +170,7 @@ class AuthController extends Controller
             return $gagal;
         }
 
-        $berhasil = Auth::attempt([
+        $berhasil = Auth::guard('admin')->attempt([
             'nomor_induk' => trim($request->input('nomor_induk')),
             'password' => $request->input('password'),
             'is_active' => 1,
@@ -174,38 +184,117 @@ class AuthController extends Controller
         return redirect()->route('admin.dashboard');
     }
 
-    // ---------- Demo & logout ----------
-
-    // Masuk cepat untuk demo (alumni & kaprodi saja). Hanya aktif kalau DEMO_LOGIN=true di .env
     public function quickLogin(Request $request, string $portal): RedirectResponse
     {
         abort_unless(config('app.demo_login'), 404);
-        abort_unless(in_array($portal, ['alumni', 'kaprodi'], true), 404);
+        abort_unless(in_array($portal, ['tamu', 'alumni', 'dosen', 'kaprodi'], true), 404);
 
-        $user = User::where('role', $portal)->where('is_active', true)->orderBy('id')->first();
-        if (!$user) {
-            return redirect()->route('login')->with('login_error', 'Akun portal tidak ditemukan di database.');
-        }
+        $user = DB::transaction(function () use ($portal) {
+            if ($portal === 'dosen') {
+                $dosen = User::firstOrCreate(
+                    ['nomor_induk' => 'DSN001'],
+                    [
+                        'nama_lengkap' => 'Dosen Program Studi',
+                        'email' => 'dosen@example.com',
+                        'password' => 'dosen123',
+                        'role' => 'dosen',
+                        'jenis_dosen' => 'biasa',
+                        'is_active' => true,
+                    ]
+                );
+                if (!$dosen->is_active) {
+                    $dosen->update(['is_active' => true]);
+                }
 
-        Auth::login($user);
+                return $dosen;
+            }
+
+            if ($portal === 'kaprodi') {
+                $kaprodi = User::firstOrCreate(
+                    ['nomor_induk' => 'KPR001'],
+                    [
+                        'nama_lengkap' => 'Ketua Program Studi',
+                        'email' => 'kaprodi@example.com',
+                        'password' => 'kaprodi123',
+                        'role' => 'dosen',
+                        'jenis_dosen' => 'kaprodi',
+                        'is_active' => true,
+                    ]
+                );
+                if (!$kaprodi->is_active || $kaprodi->jenis_dosen !== 'kaprodi') {
+                    $kaprodi->update(['is_active' => true, 'jenis_dosen' => 'kaprodi']);
+                }
+
+                return $kaprodi;
+            }
+
+            $tamu = User::firstOrCreate(
+                ['nomor_induk' => User::TAMU_NOMOR_INDUK],
+                [
+                    'nama_lengkap' => 'Tamu',
+                    'email' => 'tamu@example.com',
+                    'password' => User::TAMU_NOMOR_INDUK,
+                    'role' => 'alumni',
+                    'is_active' => true,
+                ]
+            );
+            if (!$tamu->is_active) {
+                $tamu->update(['is_active' => true]);
+            }
+
+            Alumni::withoutGlobalScope('tanpa_tamu')->firstOrCreate(
+                ['nim' => User::TAMU_NOMOR_INDUK],
+                [
+                    'user_id' => $tamu->id,
+                    'nama_alumni' => $tamu->nama_lengkap ?: 'Tamu',
+                    'tahun_lulus' => 2025,
+                    'status_saat_ini' => 'bekerja',
+                    'email' => $tamu->email ?: 'tamu@example.com',
+                    'no_whatsapp' => $tamu->no_whatsapp ?: '081200000000',
+                ]
+            );
+
+            return $tamu;
+        });
+
+        Auth::guard($this->guardUntuk($user))->login($user);
         $request->session()->regenerate();
         return $this->keBeranda($user);
     }
 
     public function logout(Request $request): RedirectResponse
     {
-        Auth::logout();
+        $portal = $request->input('portal');
+        if (is_string($portal) && in_array($portal, SetPortalGuard::PORTAL_GUARDS, true)) {
+            Auth::guard($portal)->logout();
+
+            return redirect()->route($portal === 'admin' ? 'admin.login' : 'login')
+                ->with('success', 'Anda telah keluar dari portal.');
+        }
+
+        foreach (array_merge(['web'], SetPortalGuard::PORTAL_GUARDS) as $guard) {
+            Auth::guard($guard)->logout();
+        }
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
         return redirect()->route('login')->with('success', 'Anda telah keluar dari sistem.');
     }
 
+    private function guardUntuk(User $user): string
+    {
+        return match ($user->role) {
+            'admin' => 'admin',
+            'dosen' => $user->isKaprodi() ? 'kaprodi' : 'dosen',
+            default => 'alumni',
+        };
+    }
+
     private function keBeranda(User $user): RedirectResponse
     {
         return match ($user->role) {
             'admin' => redirect()->route('admin.dashboard'),
-            'kaprodi' => redirect()->route('kaprodi.overview'),
+            'dosen' => redirect()->route($user->isKaprodi() ? 'kaprodi.overview' : 'dosen.overview'),
             default => redirect()->route('alumni.beranda'),
         };
     }

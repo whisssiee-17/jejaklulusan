@@ -4,10 +4,14 @@
 @section('breadcrumb', 'Lowongan Kerja')
 
 @section('content')
+@php
+    $isGuest = auth()->user()?->isTamu() ?? false;
+@endphp
+
 <div class="v-page-header">
     <div>
         <h1 class="v-h2">Lowongan kerja untuk alumni</h1>
-        <p class="v-sub" style="margin-top:4px;">Hanya lowongan yang masih dibuka yang ditampilkan.</p>
+        <p class="v-sub" style="margin-top:4px;">{{ $isGuest ? 'Hanya lowongan yang masih dibuka yang ditampilkan (Mode Tamu).' : 'Hanya lowongan yang masih dibuka yang ditampilkan.' }}</p>
     </div>
 </div>
 

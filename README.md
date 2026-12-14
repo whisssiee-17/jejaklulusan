@@ -22,9 +22,10 @@ Sistem ini membantu dengan memusatkan data alumni dan jawaban kuesioner di satu 
 | Peran | Fitur |
 |---|---|
 | Guest | Beranda dengan statistik ringkas lulusan, daftar lowongan kerja, login, dan daftar akun alumni |
-| Alumni | Beranda dan progres pengisian, kuesioner (jawaban bisa diubah selama periode berjalan), riwayat pekerjaan, edit profil |
+| Alumni | Beranda dan progres pengisian, kuesioner (jawaban bisa diubah selama periode berjalan), riwayat pekerjaan, edit profil (tersedia juga Mode Tamu baca-saja) |
 | Admin (staf prodi) | Kelola 8 jenis data (akun, alumni, periode, pertanyaan, jawaban, pekerjaan, lowongan, riwayat pengingat), impor alumni dari Excel/CSV, kirim pengingat |
-| Kaprodi | Overview berisi grafik dan rekap, laporan alumni yang bisa difilter dan diunduh sebagai Excel atau CSV |
+| Dosen | Overview berisi grafik dan rekap lulusan, serta laporan alumni (baca saja) yang bisa difilter dan diekspor ke Excel/CSV |
+| Kaprodi | Seluruh fitur Dosen, ditambah hak untuk mengubah dan menghapus data laporan alumni |
 
 Fitur pendukung:
 
@@ -65,6 +66,7 @@ Data contoh dibuat oleh `php artisan migrate --seed`.
 |---|---|---|---|
 | Admin | `/portal-staf` (alamat rahasia) | `ADM001` | sesuai `ADMIN_PASSWORD` di `.env` |
 | Kaprodi | `/login` | `KPR001` | `kaprodi123` |
+| Dosen | `/login` | `DSN001` sampai `DSN009` | `dosen123` |
 | Alumni | `/login` | `2010101` sampai `2010118` | sama dengan NIM |
 
 Akun demo hanya untuk percobaan. Sebelum dipakai sungguhan, ganti password semua akun, ganti `ADMIN_LOGIN_PATH`, dan set `DEMO_LOGIN=false` di `.env`.
@@ -111,14 +113,18 @@ Akun demo hanya untuk percobaan. Sebelum dipakai sungguhan, ganti password semua
 
 ![Kirim Pengingat Page](docs/admin-pengingat.png)
 
-### Overview Kaprodi Page
+### Overview Dosen Page
 
-![Overview Kaprodi Page](docs/kaprodi-overview.png)
+![Overview Dosen Page](docs/dosen-overview.png)
 
 ### Laporan Alumni Page
 
-![Laporan Alumni Page](docs/kaprodi-laporan.png)
+![Laporan Alumni Page](docs/laporan.png)
 
 ### Lowongan Kerja Page
 
 ![Lowongan Kerja Page](docs/lowongan.png)
+
+## License
+
+Laravel merupakan perangkat lunak open-source yang menggunakan lisensi MIT. Lisensi project JejakLulusan mengikuti berkas `LICENSE` apabila tersedia di repositori.

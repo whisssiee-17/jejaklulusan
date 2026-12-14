@@ -11,8 +11,17 @@
     </div>
 </div>
 
+@php
+    $portalGuard = match ($user->role) {
+        'admin' => 'admin',
+        'dosen' => $user->isKaprodi() ? 'kaprodi' : 'dosen',
+        default => 'alumni',
+    };
+@endphp
+
 <form method="POST" action="{{ route('profil.update') }}" enctype="multipart/form-data" class="v-card-stripped" style="max-width:720px;">
     @csrf @method('PUT')
+    <input type="hidden" name="portal" value="{{ $portalGuard }}">
     <div class="v-card-strip"><span>Data akun</span><span class="font-mono" style="font-size:11px;">{{ $user->nomor_induk }}</span></div>
     <div class="v-card-body" style="display:flex;flex-direction:column;gap:16px;">
         <div class="v-field">

@@ -2,83 +2,72 @@
 
 namespace App\Http\Controllers;
 
-use App\Exports\LaporanAlumniExport;
 use App\Models\Alumni;
-use App\Models\PeriodeSurvei;
-use App\Models\PertanyaanSurvei;
-use App\Support\Statistik;
+use App\Models\PekerjaanAlumni;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Maatwebsite\Excel\Excel as ExcelType;
-use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Validation\Rule;
 
-// Portal Kaprodi: rekap dan laporan tracer study (baca saja)
-class KaprodiController extends Controller
+// Portal Kaprodi: mewarisi rekap & laporan dari DosenController, ditambah ubah/hapus data laporan
+class KaprodiController extends DosenController
 {
-    public function overview()
+    protected string $viewPrefix = 'kaprodi';
+
+    public function destroyLaporan(Request $request, int $id)
     {
-        $ringkasan = Statistik::ringkasan();
-        $aktif = PeriodeSurvei::aktif();
+        $alumni = Alumni::findOrFail($id);
 
-        $perPeriode = PeriodeSurvei::orderBy('id')->get()->map(fn ($p) => (object) [
-            'nama' => $p->nama_periode, 'aktif' => $p->is_aktif, ...Statistik::partisipasi($p->id),
-        ]);
-
-        $perTahun = Alumni::with('pekerjaan')->get()->groupBy('tahun_lulus')->sortKeysDesc()->map(function ($g) {
-            $tunggu = $g->flatMap->pekerjaan->pluck('waktu_tunggu_bulan')->filter(fn ($v) => $v !== null);
-            return (object) [
-                'total' => $g->count(),
-                'bekerja' => $g->whereIn('status_saat_ini', ['bekerja', 'wirausaha'])->count(),
-                'tunggu' => $tunggu->isNotEmpty() ? round($tunggu->avg(), 1) : null,
-            ];
+        DB::transaction(function () use ($alumni) {
+            $alumni->pekerjaan()->delete();
+            $alumni->jawaban()->delete();
+            $alumni->delete();
         });
 
-        $skala = PertanyaanSurvei::with('periode')->where('jenis_jawaban', 'skala')->get()->map(function ($p) {
-            $p->rata = $p->jawaban()->avg(DB::raw('CAST(isi_jawaban AS DECIMAL(4,2))'));
-            $p->responden = $p->jawaban()->count();
-            return $p;
-        })->filter(fn ($p) => $p->responden > 0)->sortByDesc('periode_id')->values();
-
-        return view('kaprodi.overview', compact('ringkasan', 'aktif', 'perPeriode', 'perTahun', 'skala'));
+        return back()->with('success', 'Data laporan alumni berhasil dihapus.');
     }
 
-    private function dataLaporan(Request $request)
+    public function updateLaporan(Request $request, int $id)
     {
-        $aktif = PeriodeSurvei::aktif();
-        $cari = trim((string) $request->query('q'));
+        $alumni = Alumni::with(['pekerjaan' => fn ($q) => $q->latest('id')])->findOrFail($id);
 
-        return Alumni::query()
-            ->with(['pekerjaan' => fn ($q) => $q->latest('id')])
-            ->when($aktif, fn ($q) => $q->withExists(['jawaban as sudah_mengisi' => fn ($j) => $j->whereHas('pertanyaan', fn ($p) => $p->where('periode_id', $aktif->id))]))
-            ->when($request->filled('tahun'), fn ($q) => $q->where('tahun_lulus', (int) $request->query('tahun')))
-            ->when($request->filled('status'), fn ($q) => $q->where('status_saat_ini', $request->query('status')))
-            ->when($cari !== '', fn ($q) => $q->where(fn ($w) => $w->where('nama_alumni', 'like', "%$cari%")->orWhere('nim', 'like', "%$cari%")))
-            ->orderBy('nama_alumni');
-    }
-
-    public function laporan(Request $request)
-    {
-        return view('kaprodi.laporan', [
-            'rows' => $this->dataLaporan($request)->paginate(20)->withQueryString(),
-            'aktif' => PeriodeSurvei::aktif(),
-            'tahunList' => Alumni::select('tahun_lulus')->distinct()->orderByDesc('tahun_lulus')->pluck('tahun_lulus'),
-            'f' => $request->only('q', 'tahun', 'status'),
+        $data = $request->validate([
+            'nama_alumni' => ['required', 'string', 'max:120'],
+            'tahun_lulus' => ['required', 'integer', 'min:1990', 'max:2100'],
+            'status_saat_ini' => ['required', Rule::in(array_keys(Alumni::STATUS))],
+            'perusahaan' => ['nullable', 'string', 'max:120'],
+            'jabatan' => ['nullable', 'string', 'max:100'],
+            'waktu_tunggu_bulan' => ['nullable', 'integer', 'min:0', 'max:120'],
+            'kesesuaian' => ['nullable', Rule::in(array_keys(PekerjaanAlumni::KESESUAIAN))],
         ]);
-    }
 
-    public function ekspor(Request $request)
-    {
-        $baris = $this->dataLaporan($request)->get()->map(function ($a) {
-            $k = $a->pekerjaan->first();
-            return [
-                $a->nim, $a->nama_alumni, $a->tahun_lulus, $a->status_label, $k?->perusahaan, $k?->jabatan,
-                $k?->waktu_tunggu_bulan, $k ? (\App\Models\PekerjaanAlumni::KESESUAIAN[$k->kesesuaian] ?? $k->kesesuaian) : null,
-                ($a->sudah_mengisi ?? false) ? 'Sudah' : 'Belum',
-            ];
+        DB::transaction(function () use ($alumni, $data) {
+            $alumni->update([
+                'nama_alumni' => $data['nama_alumni'],
+                'tahun_lulus' => (int) $data['tahun_lulus'],
+                'status_saat_ini' => $data['status_saat_ini'],
+            ]);
+
+            $pekerjaan = $alumni->pekerjaan->first();
+            $adaDataKerja = filled($data['perusahaan']) || filled($data['jabatan']) || $data['waktu_tunggu_bulan'] !== null || filled($data['kesesuaian']);
+
+            if ($pekerjaan) {
+                $pekerjaan->update([
+                    'perusahaan' => filled($data['perusahaan']) ? $data['perusahaan'] : $pekerjaan->perusahaan,
+                    'jabatan' => filled($data['jabatan']) ? $data['jabatan'] : $pekerjaan->jabatan,
+                    'waktu_tunggu_bulan' => $data['waktu_tunggu_bulan'],
+                    'kesesuaian' => $data['kesesuaian'] ?? $pekerjaan->kesesuaian,
+                ]);
+            } elseif ($adaDataKerja) {
+                PekerjaanAlumni::create([
+                    'alumni_id' => $alumni->id,
+                    'perusahaan' => $data['perusahaan'] ?: '-',
+                    'jabatan' => $data['jabatan'] ?: '-',
+                    'waktu_tunggu_bulan' => $data['waktu_tunggu_bulan'],
+                    'kesesuaian' => $data['kesesuaian'] ?? 'sesuai',
+                ]);
+            }
         });
 
-        $csv = $request->query('format') === 'csv';
-        return Excel::download(new LaporanAlumniExport($baris), $csv ? 'laporan-tracer-study.csv' : 'laporan-tracer-study.xlsx',
-            $csv ? ExcelType::CSV : ExcelType::XLSX);
+        return back()->with('success', 'Data laporan alumni berhasil diperbarui.');
     }
 }

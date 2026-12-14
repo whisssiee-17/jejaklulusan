@@ -27,11 +27,17 @@ class AlumniController extends Controller
         $periode = PeriodeSurvei::aktif();
         $totalTanya = $periode ? $periode->pertanyaan()->count() : 0;
         $terjawab = $periode ? $alumni->jawaban()->whereHas('pertanyaan', fn ($q) => $q->where('periode_id', $periode->id))->count() : 0;
+        $periodeTerisi = $alumni->jawaban()
+            ->join('pertanyaan_survei', 'pertanyaan_survei.id', '=', 'jawaban_survei.pertanyaan_id')
+            ->distinct()
+            ->pluck('pertanyaan_survei.periode_id');
 
         return view('alumni.beranda', [
             'alumni' => $alumni, 'periode' => $periode, 'totalTanya' => $totalTanya, 'terjawab' => $terjawab,
             'pekerjaan' => $alumni->pekerjaan()->orderByDesc('tanggal_mulai')->get(),
-            'pengingat' => $alumni->pengingat()->latest('id')->limit(3)->get(),
+            'pengingat' => $alumni->pengingat()->with('periode')
+                ->when($periodeTerisi->isNotEmpty(), fn ($q) => $q->whereNotIn('periode_id', $periodeTerisi))
+                ->latest('id')->limit(3)->get(),
             'lowongan' => LowonganKerja::terbuka()->limit(3)->get(),
         ]);
     }

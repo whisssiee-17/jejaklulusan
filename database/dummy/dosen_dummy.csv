@@ -1,0 +1,9 @@
+nomor_induk,nama_lengkap,email,role,password
+DSN002,"Dr. Andi Setiawan, S.Kom., M.Kom.",andi.setiawan@example.com,dosen,dosen123
+DSN003,"Siti Rahmawati, S.T., M.T.",siti.rahmawati@example.com,dosen,dosen123
+DSN004,"Budi Santoso, S.Kom., M.T.",budi.santoso@example.com,dosen,dosen123
+DSN005,"Dewi Anggraini, S.Kom., M.Kom.",dewi.anggraini@example.com,dosen,dosen123
+DSN006,"Rizal Firmansyah, S.T., M.Kom.",rizal.firmansyah@example.com,dosen,dosen123
+DSN007,"Maya Puspitasari, S.Kom., M.T.",maya.puspitasari@example.com,dosen,dosen123
+DSN008,"Fajar Nugroho, S.Kom., M.Kom.",fajar.nugroho@example.com,dosen,dosen123
+DSN009,"Nina Kurniawati, S.T., M.T.",nina.kurniawati@example.com,dosen,dosen123

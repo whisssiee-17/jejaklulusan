@@ -29,7 +29,7 @@ class KirimPengingat extends Command
 
         $hitung = PengingatService::kirimKePeriodeAktif($this->option('pesan'), max(0, (int) $this->option('jeda')));
 
-        $this->info("Pengingat \"{$periode->nama_periode}\": {$hitung['terkirim']} terkirim, {$hitung['antre']} dicatat (antre), {$hitung['gagal']} gagal.");
+        $this->info("Pengingat \"{$periode->nama_periode}\": {$hitung['terkirim']} terkirim, {$hitung['antre']} dicatat (antre), {$hitung['gagal']} gagal, {$hitung['dilewati']} dilewati (jeda).");
         return self::SUCCESS;
     }
 }

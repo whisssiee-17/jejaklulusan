@@ -1,6 +1,6 @@
 {{-- Diagram donat sebaran status alumni (CSS murni, tanpa library). Butuh: $status (kunci => jumlah) --}}
 @php
-    $warna = ['bekerja' => '#22C55E', 'wirausaha' => '#3D6BFF', 'studi_lanjut' => '#6B7399', 'mencari_kerja' => '#EAB308'];
+    $warna = ['bekerja' => '#22C55E', 'wirausaha' => '#3D6BFF', 'mencari_kerja' => '#EAB308'];
     $total = max(1, (int) collect($status)->sum());
     $awal = 0; $potong = [];
     foreach (\App\Models\Alumni::STATUS as $k => $label) {
