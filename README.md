@@ -1,3 +1,12 @@
+<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+
+<p align="center">
+<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
+<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
+<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
+<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
+</p>
+
 # JejakLulusan
 
 ## Tentang Project
@@ -70,60 +79,6 @@ Data contoh dibuat oleh `php artisan migrate --seed`.
 | Alumni | `/login` | `2010101` sampai `2010118` | sama dengan NIM |
 
 Akun demo hanya untuk percobaan. Sebelum dipakai sungguhan, ganti password semua akun, ganti `ADMIN_LOGIN_PATH`, dan set `DEMO_LOGIN=false` di `.env`.
-
-## Screenshots
-
-### Landing Page
-
-![Landing Page](docs/landing.png)
-
-### Login Page
-
-![Login Page](docs/login.png)
-
-### Daftar Alumni Page
-
-![Daftar Alumni Page](docs/daftar.png)
-
-### Beranda Alumni Page
-
-![Beranda Alumni Page](docs/alumni-beranda.png)
-
-### Kuesioner Page
-
-![Kuesioner Page](docs/alumni-kuesioner.png)
-
-### Riwayat Pekerjaan Page
-
-![Riwayat Pekerjaan Page](docs/alumni-pekerjaan.png)
-
-### Profil Page
-
-![Profil Page](docs/profil.png)
-
-### Dashboard Admin Page
-
-![Dashboard Admin Page](docs/admin-dashboard.png)
-
-### Kelola Data Page
-
-![Kelola Data Page](docs/admin-data.png)
-
-### Kirim Pengingat Page
-
-![Kirim Pengingat Page](docs/admin-pengingat.png)
-
-### Overview Dosen Page
-
-![Overview Dosen Page](docs/dosen-overview.png)
-
-### Laporan Alumni Page
-
-![Laporan Alumni Page](docs/laporan.png)
-
-### Lowongan Kerja Page
-
-![Lowongan Kerja Page](docs/lowongan.png)
 
 ## License
 
